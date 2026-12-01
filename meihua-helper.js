@@ -1594,9 +1594,10 @@ set();
 if (!first) recolor();
 };
 const seen = new Set();
-const emKey = em => { const mes = em.closest('.mes'); if (!mes) return ''; return mes.getAttribute('mesid') + ':' + [...mes.querySelectorAll('.mes_text em')].indexOf(em); };
+const TH = ':is(em, i:not([class*="fa"]))';   // 心里描写：<em> 或 <i>（X194），图标的 <i class="fa-…"> 不算
+const emKey = em => { const mes = em.closest('.mes'); if (!mes) return ''; return mes.getAttribute('mesid') + ':' + [...mes.querySelectorAll('.mes_text ' + TH)].indexOf(em); };
 on(D, 'click', ev => {
-const em = ev.target && ev.target.closest ? ev.target.closest('#chat .mes_text em') : null;
+const em = ev.target && ev.target.closest ? ev.target.closest('#chat .mes_text ' + TH) : null;
 if (!em || em.classList.contains('xp-seen') || !isXp()) return;
 em.classList.add('xp-seen'); seen.add(emKey(em));
 }, true);
@@ -1625,7 +1626,7 @@ if (ts && !ts.dataset.xpT) {
 const raw = String(ts.textContent || '').trim(), cn = raw.match(/(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日\s*(上午|下午)?\s*(\d{1,2})[:：](\d{2})/);
 const d = cn ? new Date(+cn[1], +cn[2] - 1, +cn[3], (+cn[5] % 12) + (cn[4] === '下午' ? 12 : cn[4] === '上午' ? 0 : (+cn[5] >= 12 ? 12 : 0)), +cn[6]) : new Date(raw.replace(/(\d)(am|pm)/i, '$1 $2'));
 if (!isNaN(d)) { const z = n => String(n).padStart(2, '0'); ts.dataset.xpT = `${d.getFullYear()}.${z(d.getMonth() + 1)}.${z(d.getDate())} · ${z(d.getHours())}:${z(d.getMinutes())}`; } }
-box.querySelectorAll('em').forEach(em => { if (seen.has(emKey(em))) em.classList.add('xp-seen'); });
+box.querySelectorAll(TH).forEach(em => { if (seen.has(emKey(em))) em.classList.add('xp-seen'); });
 if (growing(mes)) return;   // 正在流式生成的那条：时间照常换，正文里的字眼、电视框等生成结束再一次补齐（X188）
 box.querySelectorAll('img').forEach(img => {
 if (img.dataset.xpTvSeen || img.closest('.xp-tv, a, pre, code, button, .menu_button, summary, label')) return;
@@ -1937,7 +1938,7 @@ const lines = [
 `美化助手 v${VERSION} ${iPadOS ? 'iPad' : touch ? '触屏' : '电脑'}`,
 `窗口 ${W.innerWidth}×${W.innerHeight} 可见 ${vv ? Math.round(vv.width) + '×' + Math.round(vv.height) + ' 偏' + Math.round(vv.offsetTop) : '无'} 页滚 ${Math.round(W.scrollY)}`,
 `顶栏 ${r('#top-settings-holder')}`,
-(() => { const ms = [...D.querySelectorAll('#chat .mes')].slice(-3); const ems = ms.flatMap(m => [...m.querySelectorAll('.mes_text em')]); const nm = e => e ? e.tagName.toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '') : '无';
+(() => { const ms = [...D.querySelectorAll('#chat .mes')].slice(-3); const ems = ms.flatMap(m => [...m.querySelectorAll('.mes_text :is(em, i:not([class*="fa"]))')]); const nm = e => e ? e.tagName.toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '') : '无';
 const k = sel => ms.reduce((n, m) => n + m.querySelectorAll('.mes_text ' + sel).length, 0); const e = ems[ems.length - 1];
 return `心里描写 ${ems.length} 处 点开 ${ems.filter(x => x.classList.contains('xp-seen')).length}` + (e ? ` 最后一处 ${nm(e)} 在 ${nm(e.parentElement)} 底 ${W.getComputedStyle(e).backgroundColor}` : '') + ` | i ${k('i')} mark ${k('mark')} 引用 ${k('blockquote')}`; })(),
 `聊天 ${r('#sheld')} 宽${Math.round((D.getElementById('sheld') || { getBoundingClientRect: () => ({ width: 0 }) }).getBoundingClientRect().width)}`,
@@ -2128,7 +2129,7 @@ swRaf = Math.abs(v) > .02 && s.c.scrollTop !== before ? W.requestAnimationFrame(
 };
 swRaf = W.requestAnimationFrame(step);
 };
-['bg1', 'bg_custom'].forEach(id => {
+['bg1', 'bg_custom', 'expression-wrapper'].forEach(id => {
 const el = D.getElementById(id); if (!el) return;
 on(el, 'touchstart', swStart, { passive: true });
 on(el, 'touchmove', swMove, { passive: false });
