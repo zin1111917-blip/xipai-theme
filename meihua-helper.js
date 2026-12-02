@@ -39,7 +39,7 @@ if (wiped) return;
 if (st) stCtx().saveSettingsDebounced(); else replaceVariables(all, { type: 'script', script_id: getScriptId() });
 } catch (e) { console.warn('[美化助手] 存不了', e); }
 };
-const FEAT_DEFAULT = { autoTheme: true, alpha: true, fixer: true, qr: true, dnBtn: true, cnTime: true, plugFit: true, verse: true, touchFit: true, panelFit: true, wiScroll: true, kbReset: true, tapClose: true, dragGuard: true, inputFit: false, zen: false, emblem: true, avOut: true, avFollow: false, xpFever: false };
+const FEAT_DEFAULT = { autoTheme: true, alpha: true, fixer: true, qr: true, dnBtn: true, cnTime: true, plugFit: true, verse: true, touchFit: true, panelFit: true, wiScroll: true, kbReset: true, tapClose: true, dragGuard: true, inputFit: false, zen: false, emblem: true, avOut: true, avFollow: false, xpFever: false, xpLite: false };
 const FEAT = (() => { const v = readVar('feat'); return Object.assign({}, FEAT_DEFAULT, v || {}); })();
 const featHooks = {};
 const VERSE_DEFAULT = { user: '十步杀一人，千里不留行', char: '桃李春风一杯酒，江湖夜雨十年灯' };
@@ -1348,6 +1348,7 @@ const FEAT_ROWS = [
 ]],
 ['洗牌主题', 'xp', [
 ['xpFever', '上头特效', '默认关（比较费性能，平板 / 手机慎开）。只在洗牌主题下起作用：关键时刻整屏涨一下血红、异变时睁开一只眼、高压时心跳和重影更急、名字不时抽搐一下、名字做成名牌'],
+['xpLite', '流畅模式', '默认关。电脑、平板觉得卡就开（核显、浏览器缩放不是 100% 时更明显）。只在洗牌主题下起作用：正中大花色水印的呼吸、输入栏上方的扫描亮带、花色渗出这三处大面积动画停住，顶栏和输入栏的细线流光也停；样子不变；电视、名字鬼影、最新一楼的镭射线照旧。'],
 ]],
 ['手机 / 平板', 'touch', [
 ['touchFit', 'iPad 横屏按电脑排法', '正文宽度滑条生效、点头像能看大图、键盘弹出时页面不乱'],
@@ -1747,6 +1748,9 @@ W.clearTimeout(joltT); joltT = W.setTimeout(() => { H.classList.remove('xp-jolt-
 cleanups.push(() => { W.clearTimeout(joltT); D.querySelectorAll('.xp-jpop').forEach(e => e.remove()); });
 const paintFever = () => H.classList.toggle('xp-fever', isXp() && !!FEAT.xpFever);
 featHooks.xpFever = paintFever;
+const paintLite = () => H.classList.toggle('xp-lite', isXp() && !!FEAT.xpLite);
+featHooks.xpLite = paintLite;
+cleanups.push(() => H.classList.remove('xp-lite'));
 cleanups.push(() => H.classList.remove('xp-fever', 'xp-surge'));
 const alphaOf = v => { const m = String(v || '').match(/rgba?\(([^)]+)\)/); if (!m) return ''; const p = m[1].split(/[,\/\s]+/).filter(Boolean); return p.length > 3 ? String(Math.max(0, Math.min(1, parseFloat(p[3]) || 0))) : '1'; };
 const syncAlphaXp = () => {
@@ -1844,7 +1848,7 @@ if (W.scrollX) W.scrollTo(0, W.scrollY);
 };
 on(D, 'scroll', ev => { const t = ev.target; if (t === D || t === H || t === D.body || (t && (t.id === 'sheld' || t.id === 'chat'))) unshift(); }, { capture: true, passive: true });
 on(W, 'resize', unshift);
-const refresh = () => { paintDay(); paintBar(); paintFever(); applyXp(); dressAll(); syncAlphaXp(); bindRow(); unshift(); foldOld(); };
+const refresh = () => { paintDay(); paintBar(); paintFever(); paintLite(); applyXp(); dressAll(); syncAlphaXp(); bindRow(); unshift(); foldOld(); };
 let xpT = 0;
 const soon = ms => { W.clearTimeout(xpT); xpT = W.setTimeout(refresh, ms || 250); };
 cleanups.push(() => { W.clearTimeout(xpT); W.clearTimeout(shiftT); });
