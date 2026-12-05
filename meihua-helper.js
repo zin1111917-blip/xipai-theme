@@ -875,13 +875,19 @@ Object.entries(ths).forEach(([k, t]) => conv(t && t.own, /江湖/.test(k)));
 Object.values(prs).forEach(p => conv(p, true));
 writeVar({ themes: ths, presets: prs, mtex_v1: true });
 }
+if (!readVar('xp_chat100_v1')) {
+const ths = allThemes();
+Object.entries(ths).forEach(([k, t]) => { if (/洗牌/.test(k) && t && t.own && t.own.alpha && typeof t.own.alpha.chat === 'number') t.own.alpha.chat = 1; });
+writeVar({ themes: ths, xp_chat100_v1: true });
+}
 const shownAlpha = (sel, fallback) => { const el = D.querySelector(sel); const c = el && rgbOf(W.getComputedStyle(el).backgroundColor); return c ? (c[3] === undefined ? 1 : c[3]) : fallback; };
 const freshState = () => {
 const set = pu() || {};
 const had = H.classList.contains('jh-alpha-ov'); H.classList.remove('jh-alpha-ov');
 const alpha = isJh()
 ? { chat: alphaOf(set.chat_tint_color), panel: alphaOf(set.blur_tint_color), mes: alphaOf(set.bot_mes_blur_tint_color) }
-: { chat: shownAlpha('#chat', alphaOf(set.chat_tint_color)), panel: shownAlpha('.drawer-content', alphaOf(set.blur_tint_color)), mes: shownAlpha('#chat .mes:not([is_user="true"])', alphaOf(set.bot_mes_blur_tint_color)) };
+: { chat: W.getComputedStyle(H).getPropertyValue('--xp-acc').trim() ? 1 : shownAlpha('#chat', alphaOf(set.chat_tint_color)),
+panel: shownAlpha('.drawer-content', alphaOf(set.blur_tint_color)), mes: shownAlpha('#chat .mes:not([is_user="true"])', alphaOf(set.bot_mes_blur_tint_color)) };
 if (had) H.classList.add('jh-alpha-ov');
 return { mode: isJh() ? 'none' : 'paper', mtex: isJh() ? 'paper' : 'none', pic: null, cover: false, alpha };
 };
