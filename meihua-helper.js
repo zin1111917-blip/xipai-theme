@@ -132,6 +132,7 @@ html.jhfix-wi #WorldInfo #world_popup,
 html.jhfix-wi #WorldInfo #world_popup_entries_list {
 overflow: visible !important; max-height: none !important; height: auto !important;
 }
+html.jhfix-tablet #bg1, html.jhfix-tablet #bg_custom, html.jhfix-tablet #expression-wrapper { touch-action: none; }
 html.jhfix-touch .scrollableInner, html.jhfix-touch #chat { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 html.jhfix-wi #WorldInfo #world_popup, html.jhfix-wi #WorldInfo #wi-holder, html.jhfix-wi #WorldInfo #world_popup_entries_list {
 width: auto !important; max-width: 100% !important; min-width: 0 !important; margin-left: 0 !important; margin-right: 0 !important; margin-top: 0 !important; box-sizing: border-box !important;
@@ -1618,7 +1619,7 @@ tv.appendChild(el);
 const tvIo = W.IntersectionObserver ? new W.IntersectionObserver(list => list.forEach(e => { if (e.isIntersecting) pop(e.target); }), { threshold: .6 }) : null;
 const watchTv = tv => { if (tvIo) tvIo.observe(tv); };
 cleanups.push(() => { if (tvIo) tvIo.disconnect(); D.querySelectorAll('.xp-pop').forEach(e => e.remove()); D.querySelectorAll('#chat .xp-tv').forEach(tv => { const img = tv.querySelector('img'); if (img) tv.replaceWith(img); else tv.remove(); }); });
-const WORDS = /([A-Z][A-Z0-9_]{2,}(?:[ _][A-Z0-9_]{2,})*)|(红小丑)|(黑小丑)|(黑桃|♠)|(红心|♥)|(梅花|♣)|(方块|方片|♦)|(\d[\d,，.]*\s*万?\s*筹码)|(\d{1,3}:\d{2}(?::\d{2})?)|([\[【]\s*此条消息涉嫌剧透[，,]?\s*已被系统隐藏\s*[\]】])/g;
+const WORDS = /([A-Z][A-Z0-9_]{2,}(?:[ _][A-Z0-9_]{2,})*)|(红小丑)|(黑小丑)|(黑桃|[♠♤]\uFE0F?)|(红心|[♥♡]\uFE0F?)|(梅花|[♣♧]\uFE0F?)|(方块|方片|[♦♢]\uFE0F?)|(\d[\d,，.]*\s*万?\s*筹码)|(\d{1,3}:\d{2}(?::\d{2})?)|([\[【]\s*此条消息涉嫌剧透[，,]?\s*已被系统隐藏\s*[\]】])/g;
 const WCLS = [null, 'xp-caps', 'xp-rj', 'xp-bj', 'xp-w xp-w-spade', 'xp-w xp-w-heart', 'xp-w xp-w-club', 'xp-w xp-w-diamond', 'xp-chip', 'xp-clock', 'xp-censor'];
 const dress = mes => {
 const box = mes && mes.querySelector ? mes.querySelector('.mes_text') : null; if (!box) return;
@@ -1646,12 +1647,17 @@ nodes.forEach(n => {
 const frag = D.createDocumentFragment(); let i = 0; const text = n.nodeValue; WORDS.lastIndex = 0;
 for (let m = WORDS.exec(text); m; m = WORDS.exec(text)) {
 if (m.index > i) frag.appendChild(D.createTextNode(text.slice(i, m.index)));
-const sp = D.createElement('span'); sp.className = WCLS[m.findIndex((x, k) => k > 0 && x != null)] || 'xp-caps'; sp.textContent = m[0]; frag.appendChild(sp);
+const sp = D.createElement('span'); sp.className = WCLS[m.findIndex((x, k) => k > 0 && x != null)] || 'xp-caps'; sp.textContent = m[0]; if (/^[♠♤♥♡♣♧♦♢]/.test(m[0])) sp.classList.add('xp-sym'); frag.appendChild(sp);   // 单独的花色符号：只画主题的一枚花色，原字形不画（X196：原来花色 + 原符号叠成两个，手机上还会画成彩色表情）
 if (m[9] && /^0+:00:0[01]$/.test(m[9])) sp.classList.add('xp-clock-last');
 i = m.index + m[0].length;
 }
 if (i < text.length) frag.appendChild(D.createTextNode(text.slice(i)));
 n.parentNode.replaceChild(frag, n);
+});
+box.querySelectorAll('.xp-w.xp-sym').forEach(sp => {
+const suit = [...sp.classList].find(c => /^xp-w-/.test(c));
+const nb = [sp.previousSibling, sp.nextSibling].some(n => n && n.nodeType === 1 && n.classList.contains(suit) && !n.classList.contains('xp-sym'));
+sp.classList.toggle('xp-dup', nb);
 });
 tint(box);
 };
@@ -2097,15 +2103,19 @@ cleanups.push(() => W.clearTimeout(checkT));
 on(D, 'touchend', () => checkSoon(350), { capture: true, passive: true });
 on(D, 'touchcancel', () => checkSoon(350), { capture: true, passive: true });
 on(D, 'focusin', () => { if (isTyping()) { focusAt = Date.now(); checkSoon(1100); } }, true);
-let sw = null, swRaf = 0;
+const SW_IDS = ['bg1', 'bg_custom', 'expression-wrapper'];
+const onBg = t => { for (let e = t; e && e !== D.body; e = e.parentElement) if (SW_IDS.includes(e.id)) return true; return false; };
+let sw = null, swRaf = 0, mvRaf = 0, pend = 0, swC = null;
 const swStop = () => { if (swRaf) { W.cancelAnimationFrame(swRaf); swRaf = 0; } };
-cleanups.push(swStop);
+const flush = () => { mvRaf = 0; if (swC && pend) { swC.scrollTop += pend; pend = 0; } };
+cleanups.push(() => { swStop(); if (mvRaf) W.cancelAnimationFrame(mvRaf); });
 const swStart = ev => {
 sw = null; swStop();
-if (!H.classList.contains('jhfix-tablet') || !ev.touches || ev.touches.length !== 1) return;
+if (!H.classList.contains('jhfix-tablet') || !ev.touches || ev.touches.length !== 1 || !onBg(ev.target)) return;
 const c = D.getElementById('chat'); if (!c || [...D.querySelectorAll('.drawer-content.openDrawer:not(.pinnedOpen)')].some(el => { const b = el.getBoundingClientRect(); return b.width > 40 && b.height > 40 && b.right > 0 && b.left < W.innerWidth && b.bottom > 0 && b.top < W.innerHeight && W.getComputedStyle(el).visibility !== 'hidden'; })) return;
 const p = ev.touches[0];
-sw = { c, x: p.clientX, y: p.clientY, last: p.clientY, t: ev.timeStamp, v: 0, on: false };
+swC = c; pend = 0;
+sw = { x: p.clientX, y: p.clientY, last: p.clientY, on: false, pts: [[ev.timeStamp, p.clientY]] };
 };
 const swMove = ev => {
 if (!sw || !ev.touches || !ev.touches.length) return;
@@ -2114,32 +2124,34 @@ if (!sw.on) {
 const dx = Math.abs(p.clientX - sw.x), dy = Math.abs(p.clientY - sw.y);
 if (dy < 6 && dx < 6) return;
 if (dx > dy) { sw = null; return; }
-sw.on = true;
+sw.on = true; sw.last = p.clientY;
 }
-if (ev.cancelable) ev.preventDefault();
-const d = sw.last - p.clientY, dt = Math.max(1, ev.timeStamp - sw.t);
-sw.c.scrollTop += d;
-sw.v = .6 * (d / dt) + .4 * sw.v; sw.last = p.clientY; sw.t = ev.timeStamp;
+pend += sw.last - p.clientY; sw.last = p.clientY;
+sw.pts.push([ev.timeStamp, p.clientY]); while (sw.pts.length > 2 && ev.timeStamp - sw.pts[0][0] > 100) sw.pts.shift();
+if (!mvRaf) mvRaf = W.requestAnimationFrame(flush);
 };
 const swEnd = ev => {
 const s = sw; sw = null;
-if (!s || !s.on || ev.timeStamp - s.t > 80 || Math.abs(s.v) < .15) return;   // 停住了再松手：不滑
-let v = Math.max(-4, Math.min(4, s.v)), prev = W.performance.now();
+if (mvRaf) { W.cancelAnimationFrame(mvRaf); flush(); }
+if (!s || !s.on) return;
+const a = s.pts[0], b = s.pts[s.pts.length - 1];
+if (!a || !b || ev.timeStamp - b[0] > 100 || b[0] - a[0] < 10) return;   // 停住了再松手：不滑
+let v = (a[1] - b[1]) / (b[0] - a[0]);
+if (Math.abs(v) < .1) return;
+v = Math.max(-6, Math.min(6, v));
+let prev = W.performance.now();
 const step = now => {
-const dt = Math.min(40, now - prev); prev = now;
-const before = s.c.scrollTop; s.c.scrollTop = before + v * dt;
-v *= Math.pow(.95, dt / 16);
-swRaf = Math.abs(v) > .02 && s.c.scrollTop !== before ? W.requestAnimationFrame(step) : 0;
+const dt = Math.min(34, now - prev); prev = now;
+const before = swC.scrollTop; swC.scrollTop = before + v * dt;
+v *= Math.pow(.998, dt);
+swRaf = Math.abs(v) > .02 && swC.scrollTop !== before ? W.requestAnimationFrame(step) : 0;
 };
 swRaf = W.requestAnimationFrame(step);
 };
-['bg1', 'bg_custom', 'expression-wrapper'].forEach(id => {
-const el = D.getElementById(id); if (!el) return;
-on(el, 'touchstart', swStart, { passive: true });
-on(el, 'touchmove', swMove, { passive: false });
-on(el, 'touchend', swEnd, { passive: true });
-on(el, 'touchcancel', () => { sw = null; }, { passive: true });
-});
+on(D, 'touchstart', swStart, { capture: true, passive: true });
+on(D, 'touchmove', swMove, { capture: true, passive: true });
+on(D, 'touchend', swEnd, { capture: true, passive: true });
+on(D, 'touchcancel', () => { sw = null; pend = 0; }, { capture: true, passive: true });
 const FIT_PROPS = ['left', 'right', 'width', 'max-width', 'min-width', 'top', 'max-height'];
 const unfit = el => { if (!el.dataset.jhfixFit) return; FIT_PROPS.forEach(p => el.style.removeProperty(p)); delete el.dataset.jhfixFit; };
 const fit = el => {
