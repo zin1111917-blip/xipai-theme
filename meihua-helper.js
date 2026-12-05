@@ -7,21 +7,23 @@ const D = W.document;
 const H = D.documentElement;
 const nav = W.navigator;
 const ua = nav.userAgent || '';
-const iPadOS = /Macintosh/.test(ua) && nav.maxTouchPoints > 1; // iPad 默认冒充电脑
+const iPadOS = /Macintosh/.test(ua) && nav.maxTouchPoints > 1;
 const touch = iPadOS || /iPhone|iPad|iPod|Android/i.test(ua) || W.matchMedia('(hover: none) and (pointer: coarse)').matches;
-const ALIVE = {}; W.__jhAlive = ALIVE;   // 正在运行的那一份；关掉 / 卸载后几秒内没有新的一份接上，才把颜色还原
+const ALIVE = {}; W.__jhAlive = ALIVE;
+const dupT = W.setTimeout(() => { if (W.__jhAlive && W.__jhAlive !== ALIVE) { try { W.toastr.warning('美化助手同时开着两份，会重复干活、变卡。请到 酒馆助手 → 脚本库，只留“美化助手（自动更新）”，把旧的那份删掉。', '美化助手', { timeOut: 20000 }); } catch (e) { /* 没有提示框就算了 */ } } }, 5000);
 const STYLE_ID = 'jhfix-tablet-style';
 const TOGGLE_ID = 'jhfix-qr-toggle';
 const FULL_ID = 'jhfix-input-full-btn';
 const STORE_KEY = 'jhfix-qr-open';
 const cleanups = [];
+cleanups.push(() => W.clearTimeout(dupT));
 const on = (target, type, fn, opt) => { target.addEventListener(type, fn, opt); cleanups.push(() => target.removeEventListener(type, fn, opt)); };
 const layW = () => H.clientWidth || W.innerWidth;
-let vhHook = null;   // 触屏那段接上：沉浸收起、输入框放大一开，就要马上把“屏幕可见高度”写进页面
+let vhHook = null;
 const STORE_NS = 'jianghu_helper';
 const scriptVars = () => { try { return getVariables({ type: 'script', script_id: getScriptId() }) || {}; } catch (e) { return {}; } };
 const stCtx = () => { try { return W.SillyTavern.getContext(); } catch (e) { return null; } };
-let wiped = null;   // 点了“清空”之后：这一次运行里只用一份不落盘的空数据，不再往酒馆设置里写（J269）
+let wiped = null;
 const storeAll = () => {
 if (wiped) return wiped;
 const c = stCtx(), es = c && c.extensionSettings;
@@ -29,7 +31,7 @@ if (!es) return null;
 if (!es[STORE_NS] || typeof es[STORE_NS] !== 'object') { es[STORE_NS] = JSON.parse(JSON.stringify(scriptVars())); try { c.saveSettingsDebounced(); } catch (e) { /* 存不了就只管这次 */ } }
 return es[STORE_NS];
 };
-const readVar = k => { const st = storeAll(), v = (st || scriptVars())[k]; return v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v; };   // 给出去的是副本，改了要 writeVar 才算数
+const readVar = k => { const st = storeAll(), v = (st || scriptVars())[k]; return v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v; };
 const writeVar = obj => {
 try {
 const st = storeAll();
@@ -47,11 +49,11 @@ const VERSES = (() => { const v = readVar('verse2'); return Object.assign({}, VE
 const verseOf = mes => {
 const w = mes && mes.querySelector && mes.querySelector('.mesAvatarWrapper'); if (!w) return;
 if (!FEAT.verse) { w.removeAttribute('data-jh-verse'); return; }
-const t = String(VERSES[mes.getAttribute('is_user') === 'true' ? 'user' : 'char'] || '').trim().replace(/[，,。；;、]\s*/g, '\n').replace(/\n+$/, '');   // 一个分句一列
+const t = String(VERSES[mes.getAttribute('is_user') === 'true' ? 'user' : 'char'] || '').trim().replace(/[，,。；;、]\s*/g, '\n').replace(/\n+$/, '');
 if (w.getAttribute('data-jh-verse') !== t) w.setAttribute('data-jh-verse', t);
 };
 featHooks.verse = () => D.querySelectorAll('#chat .mes').forEach(verseOf);
-cleanups.push(() => D.querySelectorAll('#chat .mesAvatarWrapper[data-jh-verse]').forEach(w => w.removeAttribute('data-jh-verse')));   // 某项切换时要做的事（还原 / 重铺）
+cleanups.push(() => D.querySelectorAll('#chat .mesAvatarWrapper[data-jh-verse]').forEach(w => w.removeAttribute('data-jh-verse')));
 const GLASS_CSS = "html.jh-pic #chat{background:linear-gradient(var(--SmartThemeChatTintColor),var(--SmartThemeChatTintColor)),var(--jh-chat-pic,none) center / cover no-repeat!important;background-attachment:scroll!important} html.jh-ppic body .drawer-content,html.jh-ppic body #left-nav-panel,html.jh-ppic body #right-nav-panel{background:linear-gradient(var(--jh-ov-panel,var(--SmartThemeBlurTintColor)),var(--jh-ov-panel,var(--SmartThemeBlurTintColor))),var(--jh-panel-pic,none) center / cover no-repeat!important}  html.jh-unify-bg #chat{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important}  html.jh-unify-chat body::after{content:\"\"!important;position:fixed;inset:0;pointer-events:none;z-index:0;background-image:var(--jh-cv-img,none);background-size:var(--jh-cv-size,auto);background-repeat:var(--jh-cv-repeat,repeat);background-position:var(--jh-cv-pos,0 0);background-color:var(--jh-cv-color,transparent)} html.jh-unify-chat #bg1,html.jh-unify-chat #bg_custom{filter:var(--jh-bg-filter,brightness(1)) var(--jh-cv-filter,brightness(1))!important;transform:scale(1.06);position:fixed!important;inset:0}  html.jh-unify-chat #sheld > #chat{background:transparent!important;background-image:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;border-color:transparent!important}html.jh-unify-chat #sheld{box-shadow:none!important} html.jh-none #sheld > #chat{background-image:none!important; background-color:var(--jh-ov-chat,var(--SmartThemeChatTintColor))!important; box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}html.jh-none #sheld::before{display:none!important} html.jh-bg #sheld > #chat{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;border-color:transparent!important}html.jh-bg #sheld::before{display:none!important} html.jh-m-xuan{--jh-xuan-grain:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32  0 0 0 0 .26  0 0 0 0 .19  0 0 0 1.6 -.86'/%3E%3C/filter%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='2' seed='23' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 .98  0 0 0 0 .93  0 0 0 1.5 -.86'/%3E%3C/filter%3E%3Cfilter id='c'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .22' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5  0 0 0 0 .44  0 0 0 0 .34  0 0 0 .9 -.42'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23c%29' opacity='.35'/%3E%3Crect width='100%25' height='100%25' filter='url%28%23a%29'/%3E%3Crect width='100%25' height='100%25' filter='url%28%23b%29' opacity='.3'/%3E%3C/svg%3E\")} html.jh-m-xuan #chat .mes:not(.smallSysMes){background-image:var(--jh-xuan-grain)!important;background-size:240px 240px!important;background-repeat:repeat!important;background-position:0 0!important}#jhfix-alpha [hidden]{display:none!important} #chat{scrollbar-width:thin;scrollbar-color:transparent transparent}#chat:hover{scrollbar-color:rgba(128,128,128,.35) transparent}#chat::-webkit-scrollbar{width:6px!important;background:transparent!important}#chat::-webkit-scrollbar-track,#chat::-webkit-scrollbar-corner{background:transparent!important;box-shadow:none!important;border:none!important}#chat::-webkit-scrollbar-thumb{background:transparent!important;border:none!important;box-shadow:none!important}#chat:hover::-webkit-scrollbar-thumb{background:rgba(128,128,128,.35)!important;border-radius:3px} html.jh-alpha-ov:not(.jh-unify-chat):not(.jh-pic) #sheld > #chat{background-color:var(--jh-ov-chat)!important}html.jh-alpha-ov .drawer-content,html.jh-alpha-ov #left-nav-panel,html.jh-alpha-ov #right-nav-panel{background-color:var(--jh-ov-panel)!important} html.jh-alpha-ov.jh-ov-pimg:not(.jh-ppic) .drawer-content,html.jh-alpha-ov.jh-ov-pimg:not(.jh-ppic) #left-nav-panel,html.jh-alpha-ov.jh-ov-pimg:not(.jh-ppic) #right-nav-panel{box-shadow:inset 0 0 0 200vmax var(--jh-ov-panel)!important} html.jh-alpha-ov.jh-ov-mblock #chat .mes:not([is_user=\"true\"]) .mes_block{background-color:var(--jh-ov-mes)!important}html.jh-alpha-ov.jh-ov-mblock #chat .mes[is_user=\"true\"] .mes_block{background-color:var(--jh-ov-umes)!important}html.jh-alpha-ov #chat .mes:not([is_user=\"true\"]){background-color:var(--jh-ov-mes)!important}html.jh-alpha-ov #chat .mes[is_user=\"true\"]{background-color:var(--jh-ov-umes)!important}html.jh-alpha-ov.jh-unify-chat body::after{background-color:var(--jh-ov-chat,var(--jh-cv-color,transparent))}";
 const baseCss = `
 #jhfix-alpha [hidden] { display: none !important; }
@@ -178,17 +180,17 @@ padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset
 let style = D.getElementById(STYLE_ID);
 if (!style) { style = D.createElement('style'); style.id = STYLE_ID; }
 style.textContent = baseCss + GLASS_CSS + (touch ? touchCss : '');
-D.head.appendChild(style); // 放在最后，压过主题
+D.head.appendChild(style);
 cleanups.push(() => style.remove());
 const readOpen = () => {
 try { const v = W.localStorage.getItem(STORE_KEY); if (v !== null) return v === '1'; } catch (e) { /* 读不到就用默认 */ }
-return !touch; // 默认：电脑展开，手机 / iPad 收起
+return !touch;
 };
 const applyOpen = open => H.classList.toggle('jhfix-qr-closed', FEAT.qr && !open);
 const applyQr = () => { H.classList.toggle('jhfix-qr-off', !FEAT.qr); applyOpen(readOpen()); };
 applyQr(); featHooks.qr = applyQr;
 cleanups.push(() => H.classList.remove('jhfix-qr-closed', 'jhfix-qr-off'));
-const POUCH_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="currentColor" d="M183.67 39.476c-22.415-.138-45.717 19.62-33.445 46.525 11.5-.8 22.8 2.301 31.3 8.801 2.9-18.4 11.5-29.3 31.4-36.9-6.015-12.822-17.514-18.354-29.255-18.426zm124.586 17.676c-13.735-.04-27.711 6.519-33.33 19.75 4.5 7.9 7.199 18.099 7.299 28.799 8.2-8.4 34.3-16.3 50.8-11.5 2.2-2.7 5.001-5.5 8.801-8.2-.765-19.14-16.993-28.8-33.57-28.85zm-74.76 12.857c-25.004.35-51.358 25.618-27.47 57.793 12.8-.2 26.2 1.599 43.4 5.399 10.3-7.3 17.3-19.699 16.9-28.399-1.328-25-16.802-35.017-32.83-34.793zM375.88 91.445c-9.132.046-18.863 3.293-27.354 9.756 12.5 9.2 18.7 22.9 19.9 40.3 15.1-6.9 29.801-11.3 40.401-14.3v-1.1c-.262-23.166-15.513-34.745-32.947-34.656zM150.863 102.1c-16.537-.15-33.388 9.051-35.238 27.201 7.6 9.7 20.401 27.2 34.201 33 9.6-11.3 17.899-27.6 34.399-31.3-.6-19.25-16.824-28.751-33.362-28.901zm169.858 6.488c-10.111-.282-20.996 3.424-29.996 11.112-19 19.5 1.5 61.3 28.4 58 8.9-11.4 20.4-20.4 32.4-27.5.8-2.4 1.1-4.799 1-6.899-.25-22.687-14.953-34.242-31.804-34.713zM94.926 131.201c-13.9 9.7 44.2 50.401 31 58.601 40.5 22.2 80.4 18.6 127.7 20 66.5 5.1 103.499-6.101 158.099-27.201 10.5-23.2 25.5-33.5 25.5-33.5.2-1.2.3-2.4.3-3.6.3-4.1-2.2-8.8-6.6-8-18.3 5.9-81.1 17.601-106 59.801-5.8 7.9-15.4 8.5-22.5 2-17.4-14.4-26.5-38.401-47.7-48.201-15.1-4.3-31.5-7.099-47-7.299-58.1-2.3-33.5 82.6-103.7-3.5-2.8-3.1-5-7.801-9.1-9.101zm318.959 67.246c-1.05.085-2.147.417-3.26 1.054-43.2 21.3-107.1 31.5-157.6 26.4-39.7-1.5-81.999 2.1-119.199-14.7-5.6-1.7-10.4-6.3-15.9-6.5-7.6.2-10.3 11.1-3.6 14.8 35.9 20.5 79.799 22.2 120.399 21.7 59.4 5.2 130.4-1 183.3-27.7 8.225-4.112 3.206-15.65-4.14-15.054zm7.54 31.254c-90.4 39.3-225.399 39.8-308.099 7.3-59.8 92-31.201 90 43.399 128.4l-.399 1.6c-24.3-2.4-48.5-9.5-70-21.3-1.9 3-5.301 10.101-2.101 21.601 21.3.2 42.1 22.1 45.7 44 14.7-20.8 48.3-34.301 70.5-15.601 13.2 9.9 25.1 30.9 23.5 48.2 4.2 1.1 121.7 17.6 188 .5 62.7-17.4 43.2-11.6 42.7-24.8-.6-13.1 16.3-39 9.9-50.1-5.5-9.6.1-24.3-7.5-32.9-69.1 8.9-134.299 59.3-206.199 33.9l.5-1.5c74.9 20 136.1-42.899 207.2-48.199 7.1-31.3-17.8-57.701-37.1-91.101zM79.206 382.994c-11.1-.063-22.132 4.324-27.379 13.308-13 21.9-3.3 54.4 20.6 54.7 18.6 3.1 38.1-5.801 41.5-25.401 4.1-15.8-9.4-35.4-22-40.5-4.022-1.378-8.377-2.083-12.72-2.107zm95.524 19.73c-14.182-.04-29.179 11.74-34.604 22.678-11 22.7 10.7 48 35.3 47.1 18-.4 33.4-18.1 32.5-31.5-.6-15.7-12.2-33.3-27.2-37.5a23.39 23.39 0 0 0-5.996-.778z"/></svg>\n';  // game-icons.net pouch-with-beads（seregacthtuf，CC BY 3.0）
+const POUCH_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="currentColor" d="M183.67 39.476c-22.415-.138-45.717 19.62-33.445 46.525 11.5-.8 22.8 2.301 31.3 8.801 2.9-18.4 11.5-29.3 31.4-36.9-6.015-12.822-17.514-18.354-29.255-18.426zm124.586 17.676c-13.735-.04-27.711 6.519-33.33 19.75 4.5 7.9 7.199 18.099 7.299 28.799 8.2-8.4 34.3-16.3 50.8-11.5 2.2-2.7 5.001-5.5 8.801-8.2-.765-19.14-16.993-28.8-33.57-28.85zm-74.76 12.857c-25.004.35-51.358 25.618-27.47 57.793 12.8-.2 26.2 1.599 43.4 5.399 10.3-7.3 17.3-19.699 16.9-28.399-1.328-25-16.802-35.017-32.83-34.793zM375.88 91.445c-9.132.046-18.863 3.293-27.354 9.756 12.5 9.2 18.7 22.9 19.9 40.3 15.1-6.9 29.801-11.3 40.401-14.3v-1.1c-.262-23.166-15.513-34.745-32.947-34.656zM150.863 102.1c-16.537-.15-33.388 9.051-35.238 27.201 7.6 9.7 20.401 27.2 34.201 33 9.6-11.3 17.899-27.6 34.399-31.3-.6-19.25-16.824-28.751-33.362-28.901zm169.858 6.488c-10.111-.282-20.996 3.424-29.996 11.112-19 19.5 1.5 61.3 28.4 58 8.9-11.4 20.4-20.4 32.4-27.5.8-2.4 1.1-4.799 1-6.899-.25-22.687-14.953-34.242-31.804-34.713zM94.926 131.201c-13.9 9.7 44.2 50.401 31 58.601 40.5 22.2 80.4 18.6 127.7 20 66.5 5.1 103.499-6.101 158.099-27.201 10.5-23.2 25.5-33.5 25.5-33.5.2-1.2.3-2.4.3-3.6.3-4.1-2.2-8.8-6.6-8-18.3 5.9-81.1 17.601-106 59.801-5.8 7.9-15.4 8.5-22.5 2-17.4-14.4-26.5-38.401-47.7-48.201-15.1-4.3-31.5-7.099-47-7.299-58.1-2.3-33.5 82.6-103.7-3.5-2.8-3.1-5-7.801-9.1-9.101zm318.959 67.246c-1.05.085-2.147.417-3.26 1.054-43.2 21.3-107.1 31.5-157.6 26.4-39.7-1.5-81.999 2.1-119.199-14.7-5.6-1.7-10.4-6.3-15.9-6.5-7.6.2-10.3 11.1-3.6 14.8 35.9 20.5 79.799 22.2 120.399 21.7 59.4 5.2 130.4-1 183.3-27.7 8.225-4.112 3.206-15.65-4.14-15.054zm7.54 31.254c-90.4 39.3-225.399 39.8-308.099 7.3-59.8 92-31.201 90 43.399 128.4l-.399 1.6c-24.3-2.4-48.5-9.5-70-21.3-1.9 3-5.301 10.101-2.101 21.601 21.3.2 42.1 22.1 45.7 44 14.7-20.8 48.3-34.301 70.5-15.601 13.2 9.9 25.1 30.9 23.5 48.2 4.2 1.1 121.7 17.6 188 .5 62.7-17.4 43.2-11.6 42.7-24.8-.6-13.1 16.3-39 9.9-50.1-5.5-9.6.1-24.3-7.5-32.9-69.1 8.9-134.299 59.3-206.199 33.9l.5-1.5c74.9 20 136.1-42.899 207.2-48.199 7.1-31.3-17.8-57.701-37.1-91.101zM79.206 382.994c-11.1-.063-22.132 4.324-27.379 13.308-13 21.9-3.3 54.4 20.6 54.7 18.6 3.1 38.1-5.801 41.5-25.401 4.1-15.8-9.4-35.4-22-40.5-4.022-1.378-8.377-2.083-12.72-2.107zm95.524 19.73c-14.182-.04-29.179 11.74-34.604 22.678-11 22.7 10.7 48 35.3 47.1 18-.4 33.4-18.1 32.5-31.5-.6-15.7-12.2-33.3-27.2-37.5a23.39 23.39 0 0 0-5.996-.778z"/></svg>\n';
 const updateFade = () => {
 const bar = D.getElementById('qr--bar');
 if (!bar) return;
@@ -231,8 +233,8 @@ cleanups.push(() => { H.classList.remove('jhfix-input', 'jhfix-input-full'); D.g
 const ZEN_KEY = 'jhfix-zen', ZEN_POS = 'jhfix-zen-pos', SEAL = 44;
 const lsGet = k => { try { return W.localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { W.localStorage.setItem(k, v); } catch (e) { /* 存不了就只管这一次 */ } };
-let zenOn = lsGet(ZEN_KEY) === '1';   // 两条栏现在是不是收着
-let zenPos = { x: 1, y: .78 };   // 横竖都按屏幕的几分之几记，放哪儿就停哪儿（J328；原先只能贴左 / 贴右）
+let zenOn = lsGet(ZEN_KEY) === '1';
+let zenPos = { x: 1, y: .78 };
 try { const p = JSON.parse(lsGet(ZEN_POS) || 'null'); if (p && p.y >= 0 && p.y <= 1) zenPos = { x: p.x >= 0 && p.x <= 1 ? p.x : p.side === 'l' ? 0 : 1, y: p.y }; } catch (e) { /* 用默认位置 */ }
 const placeSeal = () => {
 const el = D.getElementById('jhfix-zen-seal'); if (!el) return;
@@ -350,11 +352,11 @@ cleanups.push(() => D.getElementById(TOGGLE_ID)?.remove());
 on(D.getElementById('form_sheld') || D, 'wheel', e => {
 const bar = e.target && e.target.closest ? e.target.closest('#qr--bar') : null;
 if (!bar || bar.scrollWidth <= bar.clientWidth) return;
-if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return; // 触控板本来就能左右滑
+if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
 bar.scrollLeft += e.deltaY;
 e.preventDefault();
 }, { passive: false, capture: true });
-let nameAlias = null, impBusy = false;   // 覆盖导入途中（J402）：酒馆临时选着一个过渡名字，脚本仍按原名取设置；这期间不自动“换上新主题”
+let nameAlias = null, impBusy = false;
 const syncTheme = () => {
 const sel = D.getElementById('themes');
 const cur = W.SillyTavern?.getContext?.()?.powerUserSettings?.theme;
@@ -383,7 +385,7 @@ cleanups.push(() => tmo.disconnect());
 }
 on(D, 'pointerdown', ev => { if (ev.target && ev.target.closest && ev.target.closest('#themes, #ui-preset-delete-button')) syncTheme(); }, true);
 const REAPPLY_KEY = 'jhfix-theme-reapply';
-const themeGone = new Set();   // 这次运行里用“管理主题”删掉的名字：下拉里没了，酒馆内存里还占着，照常导入会被说“已存在”
+const themeGone = new Set();
 const impHdr = () => { try { return W.SillyTavern.getContext().getRequestHeaders(); } catch (e) { return { 'Content-Type': 'application/json' }; } };
 const impSize = o => { const n = new W.Blob([JSON.stringify(o, null, 4)]).size; return n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(2)} MB`; };
 const impTell = (kind, msg, title) => { try { W.toastr[kind](msg, title || '', { timeOut: 5000 }); } catch (e) { /* 忽略 */ } };
@@ -403,7 +405,7 @@ D.body.append(dlg);
 try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); }
 });
 let impPassing = false;
-const impPass = inp => { impPassing = true; try { inp.dispatchEvent(new W.Event('change', { bubbles: true })); } finally { impPassing = false; } };   // 交回给酒馆自己的导入
+const impPass = inp => { impPassing = true; try { inp.dispatchEvent(new W.Event('change', { bubbles: true })); } finally { impPassing = false; } };
 const impSwap = async (inp, parsed, name) => {
 const sel = D.getElementById('themes'), upd = D.getElementById('ui-preset-update-button');
 const puS = W.SillyTavern?.getContext?.()?.powerUserSettings;
@@ -428,11 +430,11 @@ impPass(inp);
 for (let i = 0; i < 1200 && !has(tmp); i++) { await sleep(100); if (i > 80 && !D.querySelector('dialog.popup[open]')) break; }
 dropToast();
 if (!has(tmp)) return false;
-sel.value = tmp; sel.dispatchEvent(new W.Event('change', { bubbles: true }));   // 酒馆同步铺好新样式
-puS.theme = name;                                                                // 指回原名（不发 change，免得又铺回旧的）
+sel.value = tmp; sel.dispatchEvent(new W.Event('change', { bubbles: true }));
+puS.theme = name;
 if (!has(name)) { const o = D.createElement('option'); o.value = name; o.textContent = name; sel.append(o); }
 sel.value = name;
-upd.click();                                                                      // 酒馆的“更新主题”：当前设置存成原名，内存里那份一起换
+upd.click();
 const want = typeof parsed.custom_css === 'string' ? parsed.custom_css : null;
 for (let i = 0; i < 40 && !ok; i++) {
 await sleep(250);
@@ -442,7 +444,7 @@ const t = r.ok ? ((await r.json()).themes || []).find(x => x && x.name === name)
 ok = !!t && (want === null || t.custom_css === want);
 } catch (e) { /* 再等等 */ }
 }
-await sleep(300);   // 服务器回话后酒馆才换内存里的那份
+await sleep(300);
 return ok;
 } catch (e) {
 console.warn('[美化助手] 不刷新覆盖没成，改用刷新', e);
@@ -472,7 +474,7 @@ if (r.ok) { old = ((await r.json()).themes || []).find(t => t && t.name === name
 if (!read) return impPass(inp);
 const save = async obj => { const r = await W.fetch('/api/themes/save', { method: 'POST', headers: impHdr(), body: JSON.stringify(obj) }); if (!r.ok) throw new Error('酒馆没存上（' + r.status + '）'); };
 const reload = n => { lsSet(REAPPLY_KEY, n); inp.value = ''; impTell('success', '页面马上刷新一次', `「${n}」已换成新的`); W.setTimeout(() => W.location.reload(), 900); };
-if (!old) { if (await impSwap(inp, parsed, name)) return; await save(parsed); return reload(name); }   // 文件已经删了、只是酒馆内存里还占着名字：不算冲突，直接换上
+if (!old) { if (await impSwap(inp, parsed, name)) return; await save(parsed); return reload(name); }
 const next = {};
 Object.keys(old).forEach(k => { next[k] = Object.prototype.hasOwnProperty.call(parsed, k) ? parsed[k] : old[k]; });
 Object.keys(parsed).forEach(k => { if (!(k in next)) next[k] = parsed[k]; });
@@ -480,7 +482,7 @@ if (JSON.stringify(next) === JSON.stringify(old)) { inp.value = ''; return impTe
 let alt = name;
 for (let i = 2; has(alt) || themeGone.has(alt); i++) alt = `${name} (${i})`;
 const pick = await impAsk(name, impSize(old), impSize(next), alt, typeof next.custom_css === 'string' && next.custom_css.includes('@import'));
-if (pick === 'over') { if (await impSwap(inp, next, name)) return; await save(next); return reload(name); }   // 不刷新的办法没成 → 退回“存上去 + 刷新一次”
+if (pick === 'over') { if (await impSwap(inp, next, name)) return; await save(next); return reload(name); }
 if (pick === 'rename') {
 const dt = new W.DataTransfer();
 dt.items.add(new W.File([JSON.stringify(Object.assign({}, parsed, { name: alt }), null, 4)], alt + '.json', { type: 'application/json' }));
@@ -547,14 +549,14 @@ if (mx !== mn) { const d = mx - mn; sa = l > .5 ? d / (2 - mx - mn) : d / (mx + 
 const fromHsl = ([h, sa, l]) => { if (!sa) return [l * 255, l * 255, l * 255]; const q = l < .5 ? l * (1 + sa) : l + sa - l * sa, p = 2 * l - q;
 const f = t => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < .5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; }; return [f(h + 1 / 3) * 255, f(h) * 255, f(h - 1 / 3) * 255]; };
 const readableLike = (fg, bg) => {
-const up = lum(bg) < 0.35;   // 深底往亮调，浅底往暗调
+const up = lum(bg) < 0.35;
 let [h, sa, l] = toHsl(fg);
 for (let i = 0; i < 40; i++) { const c = fromHsl([h, sa, l]); if (ratio(c, bg) >= 4.5) return c.map(Math.round); l = Math.max(0, Math.min(1, l + (up ? .025 : -.025))); }
 return up ? [236, 232, 222] : [30, 32, 36];
 };
 const fixIn = (root, win, stop, base) => {
 const els = [...root.querySelectorAll('*')].slice(0, 400);
-const opMemo = new Map();   // 元素 → [自己往上叠起来的透明度, 最透明的那层]
+const opMemo = new Map();
 const opOf = e => {
 if (!e || e === stop.parentElement) return [1, null];
 if (opMemo.has(e)) return opMemo.get(e);
@@ -574,7 +576,7 @@ if (!fg) continue;
 const [op, faint] = opOf(el);
 if (op < 0.6 && op >= 0.15 && faint && faint[1] >= 0.15 && !faint[0].dataset.jhfixOpacity) faints.add(faint[0]);
 const bg = bgUnder(el, stop, base, win);
-if (bg.sure < 0.5) continue;   // 底色大半是猜的（后面是背景图之类），判不准就不动
+if (bg.sure < 0.5) continue;
 const shown = over(fg, fg[3] === undefined ? 1 : fg[3], bg);
 if (ratio(shown, bg) >= 4.5) continue;
 colors.push([el, readableLike(fg, bg)]);
@@ -656,7 +658,7 @@ const cnTime = mes => {
 cnFloor(mes);
 const ts = mes && mes.querySelector && mes.querySelector('.timestamp'); if (!ts) return;
 const av = mes.querySelector('.mesAvatarWrapper .avatar');
-const put = v => {   // 全称挂在时间上；月日 / 时辰两行挂在头像上——通缉令底下写的就是下发日子（J228）
+const put = v => {
 if (v) ts.setAttribute('data-jh-cn', v); else ts.removeAttribute('data-jh-cn');
 if (av) { const [d1, d2] = v ? v.replace(/^.*年/, '').split(' ') : []; if (v) { av.setAttribute('data-jh-d1', d1); av.setAttribute('data-jh-d2', d2 || ''); } else { av.removeAttribute('data-jh-d1'); av.removeAttribute('data-jh-d2'); } }
 };
@@ -684,7 +686,7 @@ if (!keepMemo) memo = new WeakMap();
 const mt = mes && (mes.querySelector('.mes_block') || mes.querySelector('.mes_text'));
 if (!mt) return;
 const base = pageBase();
-const stopAt = D.getElementById('chat') || mes;   // 底色一直算到正文栏（正文底是真底色）
+const stopAt = D.getElementById('chat') || mes;
 fixIn(mt, W, stopAt, base);
 fixFields(mt, W, stopAt, base);
 mt.querySelectorAll('iframe').forEach(fr => {
@@ -704,7 +706,7 @@ let doc = null; try { doc = fr.contentDocument; } catch (e) { return; }
 if (!doc || !doc.body || !W.MutationObserver) return;
 if (mo) mo.disconnect();
 mo = new W.MutationObserver(() => { W.clearTimeout(t); t = W.setTimeout(() => { if (fr.isConnected) run(); else mo.disconnect(); }, 800); });
-mo.observe(doc.body, { childList: true, subtree: true });   // 只看新加的东西；字在变（时钟之类）不重查，省性能
+mo.observe(doc.body, { childList: true, subtree: true });
 cleanups.push(() => mo && mo.disconnect());
 };
 fr.addEventListener('load', () => { W.setTimeout(run, 300); watch(); });
@@ -778,11 +780,11 @@ const t = m.target && m.target.nodeType === 1 ? m.target : m.target && m.target.
 const mes = t && t.closest ? t.closest('.mes') : null;
 if (mes) { dirty.add(mes); shortOf(mes); }
 m.addedNodes && m.addedNodes.forEach(n => { if (n.nodeType === 1 && n.classList && n.classList.contains('mes')) { dirty.add(n); shortOf(n); } });
-}   // 短消息当场就标（还没画出来之前），不然刚发出去先是大框、过一下才缩小（J303）
+}
 if (D.querySelector('#chat .welcomeRecent .chatDate:not([data-jh-cn])')) cnRecent();
 if (!dirty.size) return;
 W.clearTimeout(tmr);
-if (generating) return;   // 正在生成时不查，生成完再一起查
+if (generating) return;
 tmr = W.setTimeout(flushDirty, 1200);
 });
 mo2.observe(chatEl, { childList: true, subtree: true });
@@ -819,7 +821,7 @@ if (!set || !picker) return;
 const rgba = withAlpha(base || set[key], a);
 if (rgba === set[key]) return;
 picker.setAttribute('color', rgba);
-picker.dispatchEvent(new W.CustomEvent('change', { detail: { rgba } }));  // 走酒馆自己的保存流程
+picker.dispatchEvent(new W.CustomEvent('change', { detail: { rgba } }));
 };
 const paint = cols => { if (cols) Object.keys(COLOR_PICKERS).forEach(k => { if (cols[k]) setColor(k, alphaOf(cols[k]), cols[k]); }); };
 const snapColors = () => { const set = pu() || {}; const o = {}; Object.keys(COLOR_PICKERS).forEach(k => { o[k] = set[k]; }); return o; };
@@ -831,8 +833,8 @@ const putPreset = (id, p) => { const all = allPresets(); if (p) all[id] = p; els
 const cur = () => { if (!FEAT.alpha) return null; const r = rec(); return r.active === 'orig' ? (r.own || null) : allPresets()[r.active] || r.own || null; };
 const readPal = () => rec().pal || 'jianghu';
 const readDN = () => rec().dn || 'night';
-const readMode = () => { let m = (cur() || {}).mode || 'paper'; if (m === 'glass') m = 'paper'; if (m === 'xuan') m = 'none';   // 正文栏没有宣纸了（J242），存着的回到纯色
-return m === 'paper' && isJh() ? 'none' : m; };   // 磨砂已去掉（J225），存着磨砂的回到书卷 / 原样
+const readMode = () => { let m = (cur() || {}).mode || 'paper'; if (m === 'glass') m = 'paper'; if (m === 'xuan') m = 'none';
+return m === 'paper' && isJh() ? 'none' : m; };
 const readMtex = () => { if (!FEAT.alpha) return 'none'; const m = (cur() || {}).mtex || (isJh() ? 'paper' : 'none'); return m === 'paper' && !isJh() ? 'none' : m; };
 const readCover = () => !!(cur() || {}).cover;
 const readCoverA = () => { const a = (cur() || {}).cover_a; return typeof a === 'number' ? a : 100; };
@@ -956,7 +958,7 @@ const p = cur(), mode = readMode();
 H.classList.toggle('jh-pic', mode === 'pic');
 H.classList.toggle('jh-none', mode === 'none');
 H.classList.toggle('jh-bg', mode === 'bg');
-{ const a = (p && p.alpha && typeof p.alpha.chat === 'number') ? p.alpha.chat : alphaOf((baseColors() || {}).chat_tint_color); H.classList.toggle('jh-chat-clear', a < .05); }   // 正文底拉到 0 = 纯看壁纸，连纯色的那点墨晕也不要
+{ const a = (p && p.alpha && typeof p.alpha.chat === 'number') ? p.alpha.chat : alphaOf((baseColors() || {}).chat_tint_color); H.classList.toggle('jh-chat-clear', a < .05); }
 H.classList.toggle('jh-m-paper', readMtex() === 'paper'); H.classList.toggle('jh-m-xuan', readMtex() === 'xuan');
 if (readCover()) captureChatLook();
 H.classList.toggle('jh-unify-chat', readCover());
@@ -988,7 +990,7 @@ const saveNow = () => {
 W.clearTimeout(saveT); saveT = 0;
 if (restoring) return;
 const snap = snapColors(), r = rec(), p = cur();
-if (!isJh() && p) {   // 没调过的主题：手动改取色器是酒馆自己的事，脚本不记
+if (!isJh() && p) {
 const old = r.base || {}, b = {};
 Object.keys(snap).forEach(k => { if (snap[k]) b[k] = withAlpha(snap[k], p && old[k] ? alphaOf(old[k]) : alphaOf(snap[k])); });
 if (p && TINT_RGB[p.mode] && old.chat_tint_color) b.chat_tint_color = old.chat_tint_color;
@@ -1057,7 +1059,7 @@ const setDN = dn => setScheme(readPal(), dn);
 const switchPreset = id => {
 if (saveT) saveNow();
 const r = rec();
-if (!isJh() && !r.base) r.base = snapColors();   // 底色只在第一次记（换主题时酒馆铺完主题文件就记了）
+if (!isJh() && !r.base) r.base = snapColors();
 r.active = id; putRec(r);
 keepScroll(); applyAll();
 W.setTimeout(buildPresetSelect, 0);
@@ -1187,7 +1189,7 @@ const v = (id, val) => { const e = D.getElementById(id); if (e) e.value = val; }
 v('jhfix-dn', readDN()); v('jhfix-pal', readPal()); v('jhfix-mode', readMode());
 const cb = D.getElementById('jhfix-cover'); if (cb) cb.checked = readCover();
 const pb = D.getElementById('jhfix-pic-btn'); if (pb) pb.hidden = readMode() !== 'pic';
-const po = D.querySelector('#jhfix-mode option[value=paper]'); if (po) po.hidden = po.disabled = isJh();   // 江湖主题：正文栏只有 纯色 / 配图 / 宣纸（书卷在“消息”里选，J239）
+const po = D.querySelector('#jhfix-mode option[value=paper]'); if (po) po.hidden = po.disabled = isJh();
 box.querySelectorAll('.jhfix-alpha-only').forEach(el => { el.hidden = !FEAT.alpha; });
 box.querySelectorAll('.jhfix-alpha-off').forEach(el => { el.hidden = FEAT.alpha; });
 v('jhfix-mtex', readMtex()); const mp = D.querySelector('#jhfix-mtex option[value=paper]'); if (mp) mp.hidden = mp.disabled = !isJh();
@@ -1482,7 +1484,7 @@ cleanups.push(() => H.classList.remove('jh-av-out'));
 cleanups.push(() => H.classList.remove('jh-no-emblem'));
 ensureDNBtn(); ensureAlpha(); ensurePage();
 [1500, 4000].forEach(ms => W.setTimeout(refreshJh, ms));
-W.setTimeout(() => { if (cur() || isJh()) applyAll(); }, 1200);   // 江湖主题没调过也铺一次：消息上铺着纸，消息框要给到近乎不透（J237）
+W.setTimeout(() => { if (cur() || isJh()) applyAll(); }, 1200);
 const cssEl = D.getElementById('custom-style');
 if (cssEl) {
 const mo3 = new W.MutationObserver(() => W.setTimeout(refreshJh, 100));
@@ -1516,7 +1518,9 @@ console.error('[美化助手] 昼夜 / 透明度 / 配图加载出错', err);
 try { W.toastr.error(String(err && err.message || err), `美化助手 v${VERSION}：昼夜 / 透明度这部分没加载上`); } catch (e) { /* 忽略 */ }
 }
 {
-const isXp = () => !!W.getComputedStyle(H).getPropertyValue('--xp-acc').trim();
+let xpOn = null;
+const calcXp = () => (xpOn = !!W.getComputedStyle(H).getPropertyValue('--xp-acc').trim());
+const isXp = () => (xpOn === null ? calcXp() : xpOn);
 const SUIT = { 黑桃: 'spade', 红心: 'heart', 梅花: 'club', 方块: 'diamond', '♠': 'spade', '♥': 'heart', '♣': 'club', '♦': 'diamond' };
 const suitOf = s => { s = String(s == null ? '' : s); for (const k in SUIT) if (s.includes(k)) return SUIT[k]; return ''; };
 const suitsIn = s => { s = String(s == null ? '' : s); const hit = []; for (const k in SUIT) { const i = s.indexOf(k); if (i >= 0) hit.push([i, SUIT[k]]); } return [...new Set(hit.sort((a, b) => a[0] - b[0]).map(x => x[1]))]; };
@@ -1596,8 +1600,8 @@ set();
 if (!first) recolor();
 };
 const seen = new Set();
-const TH = ':is(em, i:not([class*="fa"]))';   // 心里描写：<em> 或 <i>（X194），图标的 <i class="fa-…"> 不算
-const emKey = em => { const mes = em.closest('.mes'); if (!mes) return ''; return mes.getAttribute('mesid') + ':' + [...mes.querySelectorAll('.mes_text ' + TH)].indexOf(em); };
+const TH = ':is(em, i:not([class*="fa"]))';
+const emKey = em => { const mes = em.closest('.mes'); if (!mes) return ''; return mes.getAttribute('mesid') + ':' + String(em.textContent || '').trim().slice(0, 80); };
 on(D, 'click', ev => {
 const em = ev.target && ev.target.closest ? ev.target.closest('#chat .mes_text ' + TH) : null;
 if (!em || em.classList.contains('xp-seen') || !isXp()) return;
@@ -1612,7 +1616,7 @@ for (let i = 0; i < 10; i++) {
 const el = D.createElement('i'); el.className = 'xp-pop ' + (i % 4 === 3 ? 'xp-pop-gift' : 'xp-pop-heart');
 const s = 12 + Math.round(Math.random() * 20);
 el.style.cssText = `--s:${s}px;--dx:${Math.round(Math.random() * 60 - 40)}px;--r:${Math.round(Math.random() * 50 - 25)}deg;--d:${(2.8 + Math.random() * 1.8).toFixed(2)}s;--dl:${(Math.random() * 2.4).toFixed(2)}s;right:${6 + Math.round(Math.random() * 26)}%`;
-el.addEventListener('animationend', () => el.remove());
+el.addEventListener('animationend', () => el.remove()); el.addEventListener('animationcancel', () => el.remove()); W.setTimeout(() => el.remove(), 9000);
 tv.appendChild(el);
 }
 };
@@ -1621,24 +1625,29 @@ const watchTv = tv => { if (tvIo) tvIo.observe(tv); };
 cleanups.push(() => { if (tvIo) tvIo.disconnect(); D.querySelectorAll('.xp-pop').forEach(e => e.remove()); D.querySelectorAll('#chat .xp-tv').forEach(tv => { const img = tv.querySelector('img'); if (img) tv.replaceWith(img); else tv.remove(); }); });
 const WORDS = /([A-Z][A-Z0-9_]{2,}(?:[ _][A-Z0-9_]{2,})*)|(红小丑)|(黑小丑)|(黑桃|[♠♤]\uFE0F?)|(红心|[♥♡]\uFE0F?)|(梅花|[♣♧]\uFE0F?)|(方块|方片|[♦♢]\uFE0F?)|(\d[\d,，.]*\s*万?\s*筹码)|(\d{1,3}:\d{2}(?::\d{2})?)|([\[【]\s*此条消息涉嫌剧透[，,]?\s*已被系统隐藏\s*[\]】])/g;
 const WCLS = [null, 'xp-caps', 'xp-rj', 'xp-bj', 'xp-w xp-w-spade', 'xp-w xp-w-heart', 'xp-w xp-w-club', 'xp-w xp-w-diamond', 'xp-chip', 'xp-clock', 'xp-censor'];
-const dress = mes => {
+let doneMap = new WeakMap();
+const dress = (mes, force) => {
 const box = mes && mes.querySelector ? mes.querySelector('.mes_text') : null; if (!box) return;
 const ts = mes.querySelector('.timestamp');
 if (ts && !ts.dataset.xpT) {
 const raw = String(ts.textContent || '').trim(), cn = raw.match(/(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日\s*(上午|下午)?\s*(\d{1,2})[:：](\d{2})/);
 const d = cn ? new Date(+cn[1], +cn[2] - 1, +cn[3], (+cn[5] % 12) + (cn[4] === '下午' ? 12 : cn[4] === '上午' ? 0 : (+cn[5] >= 12 ? 12 : 0)), +cn[6]) : new Date(raw.replace(/(\d)(am|pm)/i, '$1 $2'));
 if (!isNaN(d)) { const z = n => String(n).padStart(2, '0'); ts.dataset.xpT = `${d.getFullYear()}.${z(d.getMonth() + 1)}.${z(d.getDate())} · ${z(d.getHours())}:${z(d.getMinutes())}`; } }
-box.querySelectorAll(TH).forEach(em => { if (seen.has(emKey(em))) em.classList.add('xp-seen'); });
-if (growing(mes)) return;   // 正在流式生成的那条：时间照常换，正文里的字眼、电视框等生成结束再一次补齐（X188）
+if (seen.size) box.querySelectorAll(TH).forEach(em => { if (seen.has(emKey(em))) em.classList.add('xp-seen'); });
+const sig = doneMap.get(box);
+if (!force && sig && sig[0] === box.firstChild && sig[1] === box.lastChild && sig[2] === box.childNodes.length) return;
+if (growing(mes)) return;
 box.querySelectorAll('img').forEach(img => {
-if (img.dataset.xpTvSeen || img.closest('.xp-tv, a, pre, code, button, .menu_button, summary, label')) return;
-img.dataset.xpTvSeen = '1';
+if (img.dataset.xpTvSeen || img.dataset.xpTvWait || img.closest('.xp-tv, a, pre, code, button, .menu_button, summary, label')) return;
 const wrap = () => {
+delete img.dataset.xpTvWait;
 if (!img.isConnected || img.closest('.xp-tv') || !isXp()) return;
-if (img.naturalWidth < 160 || img.naturalHeight < 120 || img.getBoundingClientRect().width < 120) return;
+if (img.naturalWidth < 160 || img.naturalHeight < 120) { img.dataset.xpTvSeen = '1'; return; }
+if (img.getBoundingClientRect().width < 120) return;
+img.dataset.xpTvSeen = '1';
 const tv = D.createElement('span'); tv.className = 'xp-tv'; img.replaceWith(tv); tv.appendChild(img); watchTv(tv);
 };
-if (img.complete && img.naturalWidth) wrap(); else img.addEventListener('load', wrap, { once: true });
+if (img.complete && img.naturalWidth) wrap(); else { img.dataset.xpTvWait = '1'; img.addEventListener('load', wrap, { once: true }); }
 });
 mes.querySelectorAll('.mes_img_container').forEach(c => { if (!c.dataset.xpTv) { c.dataset.xpTv = '1'; watchTv(c); } });
 const tw = D.createTreeWalker(box, 4, { acceptNode: n => (n.parentElement && n.parentElement.closest('pre, code, a, button, .menu_button, select, option, label, textarea, script, style, .xp-caps, .xp-rj, .xp-bj, .xp-w, .xp-chip, .xp-clock, .xp-censor, [class*="xp-var"], [class*="xp-时刻"]')) ? 2 : 1 });
@@ -1647,7 +1656,7 @@ nodes.forEach(n => {
 const frag = D.createDocumentFragment(); let i = 0; const text = n.nodeValue; WORDS.lastIndex = 0;
 for (let m = WORDS.exec(text); m; m = WORDS.exec(text)) {
 if (m.index > i) frag.appendChild(D.createTextNode(text.slice(i, m.index)));
-const sp = D.createElement('span'); sp.className = WCLS[m.findIndex((x, k) => k > 0 && x != null)] || 'xp-caps'; sp.textContent = m[0]; if (/^[♠♤♥♡♣♧♦♢]/.test(m[0])) sp.classList.add('xp-sym'); frag.appendChild(sp);   // 单独的花色符号：只画主题的一枚花色，原字形不画（X196：原来花色 + 原符号叠成两个，手机上还会画成彩色表情）
+const sp = D.createElement('span'); sp.className = WCLS[m.findIndex((x, k) => k > 0 && x != null)] || 'xp-caps'; sp.textContent = m[0]; if (/^[♠♤♥♡♣♧♦♢]/.test(m[0])) sp.classList.add('xp-sym'); frag.appendChild(sp);
 if (m[9] && /^0+:00:0[01]$/.test(m[9])) sp.classList.add('xp-clock-last');
 i = m.index + m[0].length;
 }
@@ -1660,6 +1669,7 @@ const nb = [sp.previousSibling, sp.nextSibling].some(n => n && n.nodeType === 1 
 sp.classList.toggle('xp-dup', nb);
 });
 tint(box);
+doneMap.set(box, [box.firstChild, box.lastChild, box.childNodes.length]);
 };
 const HUE = { 红: 'red', 赤: 'red', 绿: 'green', 青: 'cyan', 蓝: 'blue', 紫: 'purple', 黄: 'yellow', 金: 'gold', 橙: 'orange', 粉: 'pink', 灰: 'grey', 银: 'silver', 白: 'white', 黑: 'black' };
 const HUE_RE = /[猩血殷鲜赤通绯暗深浅淡亮幽惨碧湛冷暖墨漆煞苍雪乌焦橘嫩翠火变发泛染转透]([红赤绿青蓝紫黄橙粉灰白黑])|([红赤绿青蓝紫黄金橙粉灰银白黑])(?=[色字光得])/g;
@@ -1675,7 +1685,7 @@ if (b !== lastBlk) { all += '\n'; lastBlk = b; }
 const c = clocks.find(k => !pos.has(k) && k.contains(n)); if (c) pos.set(c, all.length);
 all += n.nodeValue;
 }
-const cuts = [0]; for (let i = 0; i < all.length; i++) if (/[。！？!?…\n]/.test(all[i])) { if (cuts[cuts.length - 1] === i) cuts[cuts.length - 1] = i + 1; else cuts.push(i + 1); }   // 连着的断句符（“。”接分段）算一处，不切出空句子
+const cuts = [0]; for (let i = 0; i < all.length; i++) if (/[。！？!?…\n]/.test(all[i])) { if (cuts[cuts.length - 1] === i) cuts[cuts.length - 1] = i + 1; else cuts.push(i + 1); }
 cuts.push(all.length + 1);
 const sentOf = at => { let k = 0; while (k + 1 < cuts.length && cuts[k + 1] <= at) k++; return k; };
 const huesIn = k => { const t = all.slice(cuts[k] || 0, (cuts[k + 1] || all.length + 1) - 1), r = []; HUE_RE.lastIndex = 0; for (let m = HUE_RE.exec(t); m; m = HUE_RE.exec(t)) r.push([(cuts[k] || 0) + m.index, HUE[m[1] || m[2]]]); return r; };
@@ -1692,7 +1702,7 @@ if (pv.length) best = pv[pv.length - 1][1]; else if (nx.length) best = nx[0][1];
 if (best) { if (c.dataset.xpC !== best) c.dataset.xpC = best; } else if (c.dataset.xpC) delete c.dataset.xpC;
 });
 };
-const undress = () => { D.querySelectorAll('#chat .timestamp[data-xp-t]').forEach(e => delete e.dataset.xpT); D.querySelectorAll('#chat .mes_text [data-xp-c]').forEach(e => delete e.dataset.xpC); D.querySelectorAll('#chat .mes_text :is(.xp-caps, .xp-rj, .xp-bj, .xp-w, .xp-chip, .xp-clock, .xp-censor)').forEach(sp => sp.replaceWith(D.createTextNode(sp.textContent))); D.querySelectorAll('#chat .xp-tv').forEach(tv => { const img = tv.querySelector('img'); if (img) tv.replaceWith(img); else tv.remove(); }); D.querySelectorAll('#chat img[data-xp-tv-seen]').forEach(im => delete im.dataset.xpTvSeen); };
+const undress = () => { doneMap = new WeakMap(); D.querySelectorAll('#chat .timestamp[data-xp-t]').forEach(e => delete e.dataset.xpT); D.querySelectorAll('#chat .mes_text [data-xp-c]').forEach(e => delete e.dataset.xpC); D.querySelectorAll('#chat .mes_text :is(.xp-caps, .xp-rj, .xp-bj, .xp-w, .xp-chip, .xp-clock, .xp-censor)').forEach(sp => sp.replaceWith(D.createTextNode(sp.textContent))); D.querySelectorAll('#chat .xp-tv').forEach(tv => { const img = tv.querySelector('img'); if (img) tv.replaceWith(img); else tv.remove(); }); D.querySelectorAll('#chat img[data-xp-tv-seen]').forEach(im => delete im.dataset.xpTvSeen); };
 cleanups.push(undress);
 let dressed = false;
 const dressAll = () => { if (!isXp()) { if (dressed) { undress(); dressed = false; } return; } dressed = true; D.querySelectorAll('#chat .mes').forEach(dress); };
@@ -1715,7 +1725,7 @@ holder.append(wrap);
 if (wrap) wrap.style.display = '';
 };
 cleanups.push(() => { H.classList.remove('xp-day'); D.getElementById('xp-dn-wrap')?.remove(); });
-const barOpen = () => readVar('xp_bar') !== false;   // 默认摊开（X62）；点过收起才收
+const barOpen = () => readVar('xp_bar') !== false;
 const paintBar = () => {
 const holder = D.getElementById('top-settings-holder'); if (!holder) return;
 let deck = D.getElementById('xp-deck');
@@ -1782,7 +1792,7 @@ const t = ev.target; if (!t || !t.closest || !isXp()) return;
 if (t.closest('.xp-zoom')) { ev.stopPropagation(); closeZoom(); return; }
 const av = t.closest('#chat .mes .mesAvatarWrapper'); if (!av) return;
 const im = av.querySelector('img'); if (!im || !im.getAttribute('src')) return;
-ev.stopPropagation(); ev.preventDefault();   // 不让酒馆再开它自己的那个
+ev.stopPropagation(); ev.preventDefault();
 closeZoom(); D.querySelectorAll('body > .zoomed_avatar').forEach(e => e.remove());
 const thumb = im.currentSrc || im.src, box = D.createElement('div'); box.className = 'xp-zoom';
 const card = D.createElement('div'); card.className = 'xp-zoom-card';
@@ -1812,28 +1822,28 @@ on(D, 'click', ev => {
 const t = ev.target; if (!t || !t.closest || !isXp()) return;
 const m = t.closest('#chat .mes'); if (!m) return;
 if (m.classList.contains('xp-fold')) {
-ev.stopPropagation(); ev.preventDefault(); opened.add(m); m.classList.remove('xp-fold'); m.classList.add('xp-unfold');
+ev.stopPropagation(); ev.preventDefault(); opened.add(m); m.classList.remove('xp-fold'); m.classList.add('xp-unfold'); W.requestAnimationFrame(() => dress(m, true));
 if (!m.querySelector(':scope > .xp-refold')) { const b = D.createElement('div'); b.className = 'xp-refold'; b.textContent = '收起'; m.insertBefore(b, m.firstChild); }
 return;
 }
-if (m.classList.contains('xp-unfold') && t.closest('.xp-refold')) { ev.stopPropagation(); opened.delete(m); m.classList.remove('xp-unfold'); t.closest('.xp-refold').remove(); m.dataset.xpFold = m.getAttribute('is_system') === 'true' ? '已隐藏' : '点开看'; m.classList.add('xp-fold'); }   // 自己点的收起：马上折，不管现在滚到哪
+if (m.classList.contains('xp-unfold') && t.closest('.xp-refold')) { ev.stopPropagation(); opened.delete(m); m.classList.remove('xp-unfold'); t.closest('.xp-refold').remove(); m.dataset.xpFold = m.getAttribute('is_system') === 'true' ? '已隐藏' : '点开看'; m.classList.add('xp-fold'); }
 }, true);
 cleanups.push(() => D.querySelectorAll('#chat .mes.xp-fold, #chat .mes.xp-unfold').forEach(m => { m.classList.remove('xp-fold', 'xp-unfold'); delete m.dataset.xpFold; m.querySelectorAll(':scope > .xp-refold').forEach(b => b.remove()); }));
 const growing = m => H.classList.contains('xp-gen') && m.classList.contains('last_mes') && m.getAttribute('is_user') !== 'true';
 let genT = 0;
 const genOff = () => { W.clearTimeout(genT); if (H.classList.contains('xp-gen')) { H.classList.remove('xp-gen'); soon(200); } };
 const genOn = (type, opt, dry) => {
-if (dry || type === 'quiet' || (opt && opt.quiet_prompt) || !isXp()) return;   // 插件在后台要的生成（总结、变量更新等）不算
-H.classList.add('xp-gen'); W.clearTimeout(genT); genT = W.setTimeout(genOff, 10 * 60 * 1000);   // 万一没收到结束：十分钟后自己撤
+if (dry || type === 'quiet' || (opt && opt.quiet_prompt) || !isXp()) return;
+H.classList.add('xp-gen'); W.clearTimeout(genT); genT = W.setTimeout(genOff, 10 * 60 * 1000);
 };
 cleanups.push(() => { W.clearTimeout(genT); H.classList.remove('xp-gen'); });
 const redo = new Set(); let redoT = 0;
 const chatBox = D.getElementById('chat');
 if (chatBox && W.MutationObserver) {
 const cmo = new W.MutationObserver(list => {
-for (const mu of list) { const el = mu.target.nodeType === 1 ? mu.target : mu.target.parentElement; if (!el || (el.closest && el.closest('.xp-tv, .xp-pop'))) continue; const m = el.closest ? el.closest('.mes') : null; if (m) redo.add(m); else if (el === chatBox) redo.add(chatBox); }
+for (const mu of list) { const el = mu.target.nodeType === 1 ? mu.target : mu.target.parentElement; if (!el || (el.closest && el.closest('.xp-tv, .xp-pop'))) continue; const m = el.closest ? el.closest('.mes') : null; if (m) redo.add(m); else if (el === chatBox) { redo.add(chatBox); mu.addedNodes.forEach(n => { if (n.nodeType === 1 && n.classList.contains('mes')) redo.add(n); }); } }
 if (!redo.size) return;
-if (redoT) return;   // 不是“等安静了再做”（别的东西一直在动就永远轮不到），而是最多半秒做一次
+if (redoT) return;
 redoT = W.setTimeout(() => { redoT = 0; const l = [...redo]; redo.clear(); if (!isXp()) return; l.forEach(m => { if (m === chatBox) foldOld(); else if (m.isConnected) dress(m); }); }, 500);
 });
 cmo.observe(chatBox, { childList: true, subtree: true });
@@ -1852,14 +1862,16 @@ if (!isXp()) return;
 if (W.scrollX) W.scrollTo(0, W.scrollY);
 [H, D.body, D.getElementById('sheld'), D.getElementById('chat')].forEach(el => { if (el && el.scrollLeft) el.scrollLeft = 0; });
 };
-on(D, 'scroll', ev => { const t = ev.target; if (t === D || t === H || t === D.body || (t && (t.id === 'sheld' || t.id === 'chat'))) unshift(); }, { capture: true, passive: true });
+on(D, 'scroll', ev => { const t = ev.target; if (t === D || t === H || t === D.body) unshift(); else if (t && (t.id === 'sheld' || t.id === 'chat') && t.scrollLeft && isXp()) t.scrollLeft = 0; }, { capture: true, passive: true });
+{ const cs = D.getElementById('custom-style'); if (cs && W.MutationObserver) { const mo = new W.MutationObserver(() => { xpOn = null; soon(300); }); mo.observe(cs, { childList: true, characterData: true, subtree: true }); cleanups.push(() => mo.disconnect()); } }
 on(W, 'resize', unshift);
-const refresh = () => { paintDay(); paintBar(); paintFever(); paintLite(); applyXp(); dressAll(); syncAlphaXp(); bindRow(); unshift(); foldOld(); };
+const refresh = () => { calcXp(); paintDay(); paintBar(); paintFever(); paintLite(); applyXp(); dressAll(); syncAlphaXp(); bindRow(); unshift(); foldOld(); };
 let xpT = 0;
-const soon = ms => { W.clearTimeout(xpT); xpT = W.setTimeout(refresh, ms || 250); };
+let xpFirst = 0;
+const soon = ms => { const now = Date.now(); if (xpT && now - xpFirst > 1000) return; if (!xpT) xpFirst = now; W.clearTimeout(xpT); xpT = W.setTimeout(() => { xpT = 0; refresh(); }, ms || 250); };
 cleanups.push(() => { W.clearTimeout(xpT); W.clearTimeout(shiftT); });
 if (typeof eventOn === 'function' && typeof tavern_events === 'object') {
-['CHARACTER_MESSAGE_RENDERED', 'USER_MESSAGE_RENDERED', 'MESSAGE_UPDATED', 'MESSAGE_SWIPED', 'MESSAGE_DELETED', 'CHAT_CHANGED', 'GENERATION_ENDED'].forEach(k => { if (tavern_events[k]) eventOn(tavern_events[k], () => soon(350)); });
+['CHARACTER_MESSAGE_RENDERED', 'USER_MESSAGE_RENDERED', 'MORE_MESSAGES_LOADED', 'MESSAGE_UPDATED', 'MESSAGE_SWIPED', 'MESSAGE_DELETED', 'CHAT_CHANGED', 'GENERATION_ENDED'].forEach(k => { if (tavern_events[k]) eventOn(tavern_events[k], () => soon(350)); });
 if (tavern_events.GENERATION_STARTED) eventOn(tavern_events.GENERATION_STARTED, genOn);
 ['GENERATION_ENDED', 'GENERATION_STOPPED', 'CHARACTER_MESSAGE_RENDERED', 'MESSAGE_SWIPED', 'CHAT_CHANGED'].forEach(k => { if (tavern_events[k]) eventOn(tavern_events[k], genOff); });
 if (tavern_events.CHAT_CHANGED) eventOn(tavern_events.CHAT_CHANGED, () => { statCache = null; soon(300); });
@@ -1877,20 +1889,18 @@ if (!rel || typeof rel.get !== 'function') return;
 const MARK = /\/\*xipai-css (v\d{8}-\d+)\*\//;
 const num = v => { const m = String(v || '').match(/(\d{8})-(\d+)/); return m ? [Number(m[1]), Number(m[2])] : null; };
 const newer = (a, b) => { const x = num(a), y = num(b); if (!x || !y) return false; return x[0] > y[0] || (x[0] === y[0] && x[1] > y[1]); };
-let live = null;
+const st = D.getElementById('custom-style'); if (!st) return;
+let live = null, asked = false, orig = null;
 const swap = () => {
-const st = D.getElementById('custom-style'); if (!st || !live) return;
-const m = String(st.textContent || '').slice(0, 300).match(MARK);
-if (!m || !newer(live.ver, m[1])) return;   // 不是洗牌，或者页面上的已经是这一版 / 更新的
-st.textContent = live.css;
-};
-rel.get('xipai.css').then(css => {
-const m = typeof css === 'string' && css.slice(0, 300).match(MARK);
+const txt = String(st.textContent || ''); const m = txt.slice(0, 300).match(MARK);
 if (!m) return;
-live = { ver: m[1], css }; swap();
-const st = D.getElementById('custom-style');
-if (st && W.MutationObserver) { const mo = new W.MutationObserver(swap); mo.observe(st, { childList: true, characterData: true, subtree: true }); cleanups.push(() => mo.disconnect()); }
-}).catch(() => { /* 拿不到就用主题自带的 */ });
+if (!live) { if (!asked) { asked = true; rel.get('xipai.css').then(css => { const k = typeof css === 'string' && css.slice(0, 300).match(MARK); if (k) { live = { ver: k[1], css }; swap(); } }).catch(() => { /* 拿不到就用主题自带的 */ }); } return; }
+if (txt === live.css || !newer(live.ver, m[1])) return;
+if (orig && m[1] === orig.ver && txt !== orig.txt) return;
+orig = { txt, ver: m[1] }; st.textContent = live.css;
+};
+swap();
+if (W.MutationObserver) { const mo = new W.MutationObserver(swap); mo.observe(st, { childList: true, characterData: true, subtree: true }); cleanups.push(() => mo.disconnect()); }
 })();
 const ST_OWN = '#sheld, #top-bar, #top-settings-holder, #bg1, #bg_custom, #movingDivs, #form_sheld, #rightNavHolder, #leftNavHolder, .drawer-content, #left-nav-panel, #right-nav-panel, dialog, .popup, #toast-container, .zoomed_avatar, #character_popup, #world_popup, #load-spinner, #preloader, #expression-wrapper, .expression-holder, #visual-novel-wrapper, #jhfix-qr-toggle, script, style, link, template, noscript, iframe, img, svg, canvas, video, audio';
 const PLUG_PROPS = ['max-height', 'overflow-y', 'top'];
@@ -1909,14 +1919,14 @@ el.style.setProperty(k, v, 'important'); plugFixed.add(el);
 const plugScan = () => {
 if (!FEAT.plugFit || !D.body) return;
 const vvp = W.visualViewport, vw = layW();
-if (vvp && W.innerHeight - vvp.height * vvp.scale > 120) return;   // 键盘弹着：这会儿不量，收起后再量
+if (vvp && W.innerHeight - vvp.height * vvp.scale > 120) return;
 const vh = vvp ? vvp.height * vvp.scale : W.innerHeight;
 const lim = Math.max(160, Math.floor(vh - 16)) + 'px';
 plugFixed.forEach(el => { if (el.isConnected && el.style.getPropertyValue('max-height') && el.style.getPropertyValue('max-height') !== lim && 'max-height' in JSON.parse(el.dataset.jhfixPlug || '{}')) el.style.setProperty('max-height', lim, 'important'); });
 const done = [];
 const visit = (el, depth) => {
 if (depth > 3 || el.nodeType !== 1 || el.matches(ST_OWN)) return;
-if (!el.offsetWidth && !el.offsetHeight && !el.dataset.jhfixPlug) return;   // 没显示的不量
+if (!el.offsetWidth && !el.offsetHeight && !el.dataset.jhfixPlug) return;
 if (done.some(d => d.contains(el))) return;
 const cs = W.getComputedStyle(el);
 if (cs.display === 'none' || cs.visibility === 'hidden') return;
@@ -1934,10 +1944,10 @@ done.push(el); return;
 plugFixed.forEach(el => { if (!el.isConnected) plugFixed.delete(el); });
 };
 let plugT = [];
-const plugSoon = () => { plugT.forEach(t => W.clearTimeout(t)); plugT = [500].map(ms => W.setTimeout(plugScan, ms)); };   // 点一下只扫一遍（J260：三遍在手机上太费）
+const plugSoon = () => { plugT.forEach(t => W.clearTimeout(t)); plugT = [500].map(ms => W.setTimeout(plugScan, ms)); };
 on(D, 'click', plugSoon, true);
 on(W, 'resize', plugSoon);
-if (W.visualViewport) on(W.visualViewport, 'resize', plugSoon);   // 键盘收起、放大复原：窗口大小不变，上面那句接不到
+if (W.visualViewport) on(W.visualViewport, 'resize', plugSoon);
 featHooks.plugFit = () => { if (FEAT.plugFit) plugScan(); else [...plugFixed].forEach(unplug); };
 cleanups.push(() => { plugT.forEach(t => W.clearTimeout(t)); [...plugFixed].forEach(unplug); });
 const vv = W.visualViewport;
@@ -2005,7 +2015,7 @@ const HANDLE_SEL = '.drag-handle, .handle, .drag, .grip, [class*="drag-handle"],
 const dragCtx = t => {
 let h5 = null;
 for (let el = t, n = 0; el && el !== D.body && n < 15; el = el.parentElement, n++) {
-if (!h5 && el.getAttribute && (el.getAttribute('draggable') === 'true' || (el.dataset && el.dataset.jhfixDrag))) h5 = el;   // 刚被我们临时关掉的也算
+if (!h5 && el.getAttribute && (el.getAttribute('draggable') === 'true' || (el.dataset && el.dataset.jhfixDrag))) h5 = el;
 if (el.classList && el.classList.contains('ui-sortable')) return { list: el, kind: 'jq', h5 };
 if (Object.keys(el).some(k => k.startsWith('Sortable'))) return { list: el, kind: 'sjs', h5 };
 }
@@ -2013,7 +2023,7 @@ return h5 ? { list: h5.parentElement, kind: 'h5', h5 } : null;
 };
 const inGrip = (ctx, t, x) => {
 const item = ctx.kind === 'h5' ? ctx.h5 : [...ctx.list.children].find(c => c.contains(t));
-if (!item) return true;   // 没按在某一行上（列表空白处）：不管
+if (!item) return true;
 const hd = [...item.querySelectorAll(HANDLE_SEL)].map(h => h.getBoundingClientRect()).find(b => b.width > 0 && b.height > 0);
 if (hd) return x >= hd.left - 8 && x <= hd.right + 8;
 return x - item.getBoundingClientRect().left <= GRIP;
@@ -2031,13 +2041,13 @@ try { inst = $ && $(ctx.list).sortable('instance'); } catch (err) { inst = null;
 if (inst) {
 const item = [...ctx.list.children].find(c => c.contains(t));
 const hasHd = item && [...item.querySelectorAll(HANDLE_SEL)].some(h => h.getBoundingClientRect().width > 0);
-if (inst.options.handle && !hasHd) $(ctx.list).sortable('option', 'handle', false);   // 没把手的行：左边这条就是把手
-if ((inst.options.delay || 0) !== 350) $(ctx.list).sortable('option', 'delay', 350);   // 拖动区里按住一下就能拖
+if (inst.options.handle && !hasHd) $(ctx.list).sortable('option', 'handle', false);
+if ((inst.options.delay || 0) !== 350) $(ctx.list).sortable('option', 'delay', 350);
 }
 }
 return;
 }
-e.stopPropagation();   // 不是拖动区：只当滑动
+e.stopPropagation();
 if (ctx.h5) { ctx.h5.setAttribute('draggable', 'false'); ctx.h5.dataset.jhfixDrag = '1'; }
 };
 on(D, 'pointerdown', gate, { capture: true, passive: true });
@@ -2050,7 +2060,7 @@ const a = D.activeElement;
 return !!a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !/^(checkbox|radio|range|button|submit|color|file)$/i.test(a.type)) || a.isContentEditable);
 };
 let baseW = 0, baseH = 0, focusAt = 0, vhT = 0;
-const DVH_OK = !!(W.CSS && W.CSS.supports && W.CSS.supports('height', '100dvh'));   // 很旧的浏览器不认 100dvh：那就照旧一直写量出来的高度
+const DVH_OK = !!(W.CSS && W.CSS.supports && W.CSS.supports('height', '100dvh'));
 const kbUp = () => {
 if (!isTyping()) return false;
 if (!vv || Date.now() - focusAt < 1000) return true;
@@ -2070,7 +2080,7 @@ H.classList.toggle('jhfix-tablet', FEAT.touchFit && layW() > 1000);
 W.clearTimeout(vhT);
 const used = H.classList.contains('jhfix-tablet') || H.classList.contains('jhfix-zen-hide') || H.classList.contains('jhfix-input-full');
 const cur = parseFloat(H.style.getPropertyValue('--jhfix-vh')) || 0;
-const kb = !!vv && Math.max(baseH, W.innerHeight) - h > 120;   // 键盘占掉了一大截（不看焦点：外接键盘、悬浮键盘不占高度，不算）
+const kb = !!vv && Math.max(baseH, W.innerHeight) - h > 120;
 H.classList.toggle('jhfix-kb', kb);
 if (!used || (!kb && DVH_OK)) { if (cur) H.style.removeProperty('--jhfix-vh'); }
 else if (Math.abs(h - cur) >= 2) {
@@ -2135,7 +2145,7 @@ const s = sw; sw = null;
 if (mvRaf) { W.cancelAnimationFrame(mvRaf); flush(); }
 if (!s || !s.on) return;
 const a = s.pts[0], b = s.pts[s.pts.length - 1];
-if (!a || !b || ev.timeStamp - b[0] > 100 || b[0] - a[0] < 10) return;   // 停住了再松手：不滑
+if (!a || !b || ev.timeStamp - b[0] > 100 || b[0] - a[0] < 10) return;
 let v = (a[1] - b[1]) / (b[0] - a[0]);
 if (Math.abs(v) < .1) return;
 v = Math.max(-6, Math.min(6, v));
@@ -2181,7 +2191,7 @@ changed = true;
 }
 if (changed) el.dataset.jhfixFit = '1';
 };
-const fitSoon = el => { fit(el); [60, 450].forEach(ms => timers.push(W.setTimeout(() => fit(el), ms))); };   // 先在画出来之前挪好，再补两次（打开动画里尺寸会变）
+const fitSoon = el => { fit(el); [60, 450].forEach(ms => timers.push(W.setTimeout(() => fit(el), ms))); };
 const panels = [...D.querySelectorAll('.drawer-content, #left-nav-panel, #right-nav-panel')];
 if (W.MutationObserver && panels.length) {
 const fmo = new W.MutationObserver(list => list.forEach(m => {
