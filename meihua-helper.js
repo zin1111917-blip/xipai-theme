@@ -1907,7 +1907,7 @@ if (orig && m[1] === orig.ver && txt !== orig.txt) return;
 orig = { txt, ver: m[1] }; st.textContent = live.css; persistSoon();
 };
 const BOOT = /\/\*xp-boot\*\/[^\n]*?\/\*xp-boot-end\*\//;
-const DAYV = 'html:not([data-xp-suit]){--xp-sp-bg:236,230,218;--xp-sp-card:253,250,245;--xp-sp-card2:244,239,229;--xp-sp-acc:164,14,34;--xp-sp-glow:120,80,60;--xp-sp-shade:80,50,40;--xp-sp-text:140,8,26}';
+const DAYV = 'html:not([data-xp-suit]){--xp-sp-bg:236,230,218;--xp-sp-card:253,250,245;--xp-sp-card2:244,239,229;--xp-sp-acc:164,14,34;--xp-sp-glow:120,80,60;--xp-sp-shade:80,50,40;--xp-sp-text:140,8,26;--xp-sp-msg:90,70,66;--xp-sp-logo:drop-shadow(0 0 1px rgba(0,0,0,.9)) drop-shadow(0 0 1px rgba(0,0,0,.7))}';
 const strip = t => String(t || '').replace(BOOT, '');
 let lastSaved = '', lastDay = null;
 const persist = () => {
