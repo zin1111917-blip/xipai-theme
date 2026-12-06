@@ -1986,6 +1986,8 @@ const bar = D.getElementById('qr--bar');
 const lines = [
 `美化助手 v${VERSION} ${iPadOS ? 'iPad' : touch ? '触屏' : '电脑'}`,
 `窗口 ${W.innerWidth}×${W.innerHeight} 可见 ${vv ? Math.round(vv.width) + '×' + Math.round(vv.height) + ' 偏' + Math.round(vv.offsetTop) : '无'} 页滚 ${Math.round(W.scrollY)}`,
+(() => { const vOf = t => { const m = String(t || '').slice(0, 400).match(/xipai-css (v\d{8}-\d+)/); return m ? m[1] : '无'; }; let saved = ''; try { saved = W.SillyTavern.getContext().powerUserSettings.custom_css || ''; } catch (e) { /* 读不到 */ }
+return `发布版 ${(window.__meihuaRel && window.__meihuaRel.版) || '不是加载器装的'} | 页面样式 ${vOf((D.getElementById('custom-style') || {}).textContent)} | 开场用的 ${vOf(saved)}${/xp-boot\*\/html/.test(saved) ? ' 日' : /xp-boot/.test(saved) ? ' 夜' : ' 没存'}`; })(),
 `顶栏 ${r('#top-settings-holder')}`,
 (() => { const ms = [...D.querySelectorAll('#chat .mes')].slice(-3); const ems = ms.flatMap(m => [...m.querySelectorAll('.mes_text :is(em, i:not([class*="fa"]))')]); const nm = e => e ? e.tagName.toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '') : '无';
 const k = sel => ms.reduce((n, m) => n + m.querySelectorAll('.mes_text ' + sel).length, 0); const e = ems[ems.length - 1];
