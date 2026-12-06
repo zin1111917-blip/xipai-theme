@@ -1899,13 +1899,35 @@ const newer = (a, b) => { const x = num(a), y = num(b); if (!x || !y) return fal
 const st = D.getElementById('custom-style'); if (!st) return;
 let live = null, asked = false, orig = null;
 const swap = () => {
-const txt = String(st.textContent || ''); const m = txt.slice(0, 300).match(MARK);
+const txt = strip(st.textContent); const m = txt.slice(0, 300).match(MARK);
 if (!m) return;
 if (!live) { if (!asked) { asked = true; rel.get('xipai.css').then(css => { const k = typeof css === 'string' && css.slice(0, 300).match(MARK); if (k) { live = { ver: k[1], css }; swap(); } }).catch(() => { /* 拿不到就用主题自带的 */ }); } return; }
-if (txt === live.css || !newer(live.ver, m[1])) return;
+if (txt === live.css || !newer(live.ver, m[1])) { persistSoon(); return; }
 if (orig && m[1] === orig.ver && txt !== orig.txt) return;
-orig = { txt, ver: m[1] }; st.textContent = live.css;
+orig = { txt, ver: m[1] }; st.textContent = live.css; persistSoon();
 };
+const BOOT = /\/\*xp-boot\*\/[^\n]*?\/\*xp-boot-end\*\//;
+const DAYV = 'html:not([data-xp-suit]){--xp-sp-bg:236,230,218;--xp-sp-card:253,250,245;--xp-sp-card2:244,239,229;--xp-sp-acc:164,14,34;--xp-sp-glow:120,80,60;--xp-sp-shade:80,50,40;--xp-sp-text:140,8,26}';
+const strip = t => String(t || '').replace(BOOT, '');
+let lastSaved = '', lastDay = null;
+const persist = () => {
+try {
+if (!live) return;
+const ctx = W.SillyTavern && W.SillyTavern.getContext ? W.SillyTavern.getContext() : null;
+const pu = ctx && ctx.powerUserSettings; if (!pu || typeof pu.custom_css !== 'string') return;
+const now = strip(pu.custom_css); const m = now.slice(0, 300).match(MARK); if (!m) return;
+if (now !== live.css && !(orig && now === orig.txt)) return;
+const want = live.css.replace(MARK, k => k + '/*xp-boot*/' + (H.classList.contains('xp-day') ? DAYV : '') + '/*xp-boot-end*/');
+if (pu.custom_css === want || want === lastSaved) return;
+pu.custom_css = want; lastSaved = want; lastDay = H.classList.contains('xp-day');
+const ta = D.getElementById('customCSS'); if (ta) ta.value = want;
+if (typeof ctx.saveSettingsDebounced === 'function') ctx.saveSettingsDebounced();
+} catch (e) { /* 存不了就算了，只是下次开场还会先看到旧的 */ }
+};
+let persistT = 0;
+const persistSoon = () => { W.clearTimeout(persistT); persistT = W.setTimeout(persist, 1500); };
+cleanups.push(() => W.clearTimeout(persistT));
+if (W.MutationObserver) { const hmo = new W.MutationObserver(() => { if (lastDay !== null && H.classList.contains('xp-day') !== lastDay) persistSoon(); }); hmo.observe(H, { attributes: true, attributeFilter: ['class'] }); cleanups.push(() => hmo.disconnect()); }
 swap();
 if (W.MutationObserver) { const mo = new W.MutationObserver(swap); mo.observe(st, { childList: true, characterData: true, subtree: true }); cleanups.push(() => mo.disconnect()); }
 })();
