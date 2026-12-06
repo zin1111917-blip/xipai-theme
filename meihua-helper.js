@@ -153,6 +153,7 @@ height: calc(var(--jhfix-vh, 100dvh) - var(--topBarBlockSize) - 1px) !important;
 max-height: calc(var(--jhfix-vh, 100dvh) - var(--topBarBlockSize) - 1px) !important;
 }
 html.jhfix-tablet #form_sheld { padding-bottom: env(safe-area-inset-bottom, 0px); }
+html.jhfix-touch:not(.jhfix-kb) #form_sheld { padding-bottom: env(safe-area-inset-bottom, 0px); }
 html.jhfix-tablet #sheld {
 width: var(--sheldWidth) !important; min-width: 100px !important; max-width: none !important;
 left: 0 !important; right: 0 !important; margin: 0 auto !important;
