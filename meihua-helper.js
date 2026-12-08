@@ -2122,7 +2122,16 @@ if (!FEAT.kbReset) return;
 if (kbUp()) {
 if (W.scrollY && H.classList.contains('jhfix-tablet')) {
 const a = D.activeElement, r = a && a.getBoundingClientRect ? a.getBoundingClientRect() : null;
-if (r && r.top + W.scrollY >= -2 && r.bottom + W.scrollY <= h + 2) W.scrollTo(0, 0);
+const box = a && a.closest ? a.closest('#chat') : null;
+if (box) {
+W.scrollTo(0, 0);
+W.requestAnimationFrame(() => {
+if (!a.isConnected) return;
+const cr = box.getBoundingClientRect(), ar = a.getBoundingClientRect();
+if (ar.height > cr.height - 16 || ar.top < cr.top + 8) box.scrollTop += ar.top - cr.top - 8;
+else if (ar.bottom > cr.bottom - 8) box.scrollTop += ar.bottom - cr.bottom + 12;
+});
+} else if (r && r.top + W.scrollY >= -2 && r.bottom + W.scrollY <= h + 2) W.scrollTo(0, 0);
 }
 } else resetScroll();
 };
