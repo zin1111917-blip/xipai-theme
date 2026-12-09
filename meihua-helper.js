@@ -2097,6 +2097,16 @@ if (!isTyping()) return false;
 if (!vv || Date.now() - focusAt < 1000) return true;
 return Math.max(baseH, W.innerHeight) - vv.height * vv.scale > 120;
 };
+const scroller = a => { for (let e = a && a.parentElement; e && e !== D.body; e = e.parentElement) { const oy = W.getComputedStyle(e).overflowY; if ((oy === 'auto' || oy === 'scroll') && e.scrollHeight > e.clientHeight + 2) return e; } return null; };
+let revealed = null;
+on(D, 'focusin', () => { revealed = null; }, true);
+const reveal = (a, box, vh) => {
+if (!a.isConnected) return;
+const cr = box.getBoundingClientRect(), ar = a.getBoundingClientRect();
+const top = Math.max(cr.top, 0) + 8, bottom = Math.min(cr.bottom, vh) - 8;
+if (ar.height > bottom - top || ar.top < top) box.scrollTop += ar.top - top;
+else if (ar.bottom > bottom) box.scrollTop += ar.bottom - bottom + 4;
+};
 const resetScroll = () => {
 if (W.scrollY || W.scrollX || (vv && vv.scale < 1.02 && (vv.offsetTop > 1 || vv.offsetLeft > 1))) W.scrollTo(0, 0);
 if (H.scrollTop) H.scrollTop = 0;
@@ -2120,17 +2130,12 @@ if (cur && Math.abs(h - cur) < 80 && kbUp()) vhT = W.setTimeout(write, 250); els
 }
 if (!FEAT.kbReset) return;
 if (kbUp()) {
-if (W.scrollY && H.classList.contains('jhfix-tablet')) {
+if ((W.scrollY || (vv && vv.offsetTop > 1)) && H.classList.contains('jhfix-tablet')) {
 const a = D.activeElement, r = a && a.getBoundingClientRect ? a.getBoundingClientRect() : null;
-const box = a && a.closest ? a.closest('#chat') : null;
+const box = scroller(a);
 if (box) {
 W.scrollTo(0, 0);
-W.requestAnimationFrame(() => {
-if (!a.isConnected) return;
-const cr = box.getBoundingClientRect(), ar = a.getBoundingClientRect();
-if (ar.height > cr.height - 16 || ar.top < cr.top + 8) box.scrollTop += ar.top - cr.top - 8;
-else if (ar.bottom > cr.bottom - 8) box.scrollTop += ar.bottom - cr.bottom + 12;
-});
+if (revealed !== a) { revealed = a; W.requestAnimationFrame(() => reveal(a, box, h)); }
 } else if (r && r.top + W.scrollY >= -2 && r.bottom + W.scrollY <= h + 2) W.scrollTo(0, 0);
 }
 } else resetScroll();
