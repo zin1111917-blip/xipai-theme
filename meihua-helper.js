@@ -1641,6 +1641,9 @@ const raw = String(ts.textContent || '').trim(), cn = raw.match(/(\d{4})\s*年\s
 const d = cn ? new Date(+cn[1], +cn[2] - 1, +cn[3], (+cn[5] % 12) + (cn[4] === '下午' ? 12 : cn[4] === '上午' ? 0 : (+cn[5] >= 12 ? 12 : 0)), +cn[6]) : new Date(raw.replace(/(\d)(am|pm)/i, '$1 $2'));
 if (!isNaN(d)) { const z = n => String(n).padStart(2, '0'); ts.dataset.xpT = `${d.getFullYear()}.${z(d.getMonth() + 1)}.${z(d.getDate())} · ${z(d.getHours())}:${z(d.getMinutes())}`; } }
 if (seen.size) box.querySelectorAll(TH).forEach(em => { if (seen.has(emKey(em))) em.classList.add('xp-seen'); });
+{ const len = t => String(t || '').replace(/\s+/g, '').length; const all = len(box.textContent); let it = 0;
+box.querySelectorAll(TH).forEach(e => { if (!e.parentElement.closest(TH)) it += len(e.textContent); });
+mes.classList.toggle('xp-noth', all > 0 && it >= 60 && it / all >= .6); }
 const sig = doneMap.get(box);
 if (!force && sig && sig[0] === box.firstChild && sig[1] === box.lastChild && sig[2] === box.childNodes.length) return;
 if (growing(mes)) return;
