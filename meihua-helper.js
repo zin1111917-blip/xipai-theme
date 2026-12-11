@@ -2021,7 +2021,8 @@ const c = rgbOf(cs.backgroundColor); return c && (c[3] === undefined || c[3] > .
 })(),
 ...[...plugFixed].slice(0, 4).map(e => { const b = e.getBoundingClientRect(); return `插件窗口已挪 ${(e.id ? '#' + e.id : '') + '.' + String(e.className || e.tagName).trim().split(/\s+/).slice(0, 2).join('.')} ${Math.round(b.top)}/${Math.round(b.height)} 限高${e.style.maxHeight || '无'} 顶${e.style.top || '无'}`; }),
 (() => { const sh = D.getElementById('sheld'), b = sh && sh.getBoundingClientRect(); if (!b || b.left < 30) return '背景落点 两侧没有空'; const e = D.elementFromPoint(Math.round(b.left / 2), Math.round(W.innerHeight / 2)); return `背景落点 ${e ? (e.id ? '#' + e.id : e.tagName) + '.' + String(e.className || '').trim().split(/\s+/).slice(0, 2).join('.') : '无'}`; })(),
-...[...D.querySelectorAll('.drawer-content.openDrawer')].map(e => { const b = e.getBoundingClientRect(); return `开着 ${e.id || e.className.split(' ')[0]} ${Math.round(b.left)},${Math.round(b.top)} ${Math.round(b.width)}×${Math.round(b.height)} 滚${e.scrollHeight}/${e.clientHeight}`; }),
+...[...D.querySelectorAll('.drawer-content.openDrawer')].map(e => { const b = e.getBoundingClientRect(); return `开着 ${e.id || e.className.split(' ')[0]} ${Math.round(b.left)},${Math.round(b.top)} ${Math.round(b.width)}×${Math.round(b.height)} 滚${e.scrollHeight}/${e.clientHeight} 横${e.scrollLeft}/${e.scrollWidth - e.clientWidth}`; }),
+(() => { const vv = W.visualViewport; return `页面偏移 横${Math.round(W.scrollX)} 竖${Math.round(W.scrollY)} 宽${D.documentElement.scrollWidth}/${W.innerWidth}` + (vv ? ` 缩放${vv.scale.toFixed(2)} 视口偏${Math.round(vv.offsetLeft)},${Math.round(vv.offsetTop)}` : ''); })(),
 ];
 (() => {
 const c = D.getElementById('chat'); if (!c) return;
@@ -2038,6 +2039,14 @@ if (typeof eventOn === 'function' && typeof getButtonEvent === 'function') event
 const finish = () => {
 window.addEventListener('pagehide', () => cleanups.splice(0).reverse().forEach(f => { try { f(); } catch (e) { /* 卸载时尽量清 */ } }));
 };
+const PANE = '.drawer-content, #left-nav-panel, #right-nav-panel, .popup-content, .scrollableInner, #world_popup_entries_list';
+on(D, 'scroll', ev => {
+const t = ev.target;
+if (t === D) { const vv = W.visualViewport; if (W.scrollX > 0 && (!vv || vv.scale < 1.01)) W.scrollTo(0, W.scrollY); return; }
+if (!t || t.nodeType !== 1 || !t.scrollLeft) return;
+if (!t.closest || !t.closest('.drawer-content, #left-nav-panel, #right-nav-panel, .popup, #movingDivs')) return;
+const ox = W.getComputedStyle(t).overflowX; if (ox === 'hidden' || ox === 'clip' || t.matches(PANE)) t.scrollLeft = 0;
+}, { capture: true, passive: true });
 if (!touch) {
 finish();
 console.info(`[美化助手] v${VERSION} 电脑：只排快捷按钮`);
