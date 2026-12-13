@@ -2022,7 +2022,7 @@ const c = rgbOf(cs.backgroundColor); return c && (c[3] === undefined || c[3] > .
 ...[...plugFixed].slice(0, 4).map(e => { const b = e.getBoundingClientRect(); return `插件窗口已挪 ${(e.id ? '#' + e.id : '') + '.' + String(e.className || e.tagName).trim().split(/\s+/).slice(0, 2).join('.')} ${Math.round(b.top)}/${Math.round(b.height)} 限高${e.style.maxHeight || '无'} 顶${e.style.top || '无'}`; }),
 (() => { const sh = D.getElementById('sheld'), b = sh && sh.getBoundingClientRect(); if (!b || b.left < 30) return '背景落点 两侧没有空'; const e = D.elementFromPoint(Math.round(b.left / 2), Math.round(W.innerHeight / 2)); return `背景落点 ${e ? (e.id ? '#' + e.id : e.tagName) + '.' + String(e.className || '').trim().split(/\s+/).slice(0, 2).join('.') : '无'}`; })(),
 ...[...D.querySelectorAll('.drawer-content.openDrawer')].map(e => { const b = e.getBoundingClientRect(); return `开着 ${e.id || e.className.split(' ')[0]} ${Math.round(b.left)},${Math.round(b.top)} ${Math.round(b.width)}×${Math.round(b.height)} 滚${e.scrollHeight}/${e.clientHeight} 横${e.scrollLeft}/${e.scrollWidth - e.clientWidth}`; }),
-(() => { const vv = W.visualViewport; return `页面偏移 横${Math.round(W.scrollX)} 竖${Math.round(W.scrollY)} 宽${D.documentElement.scrollWidth}/${W.innerWidth}` + (vv ? ` 缩放${vv.scale.toFixed(2)} 视口偏${Math.round(vv.offsetLeft)},${Math.round(vv.offsetTop)}` : ''); })(),
+(() => { const vv = W.visualViewport; const t = D.createElement('div'); t.style.cssText = 'position:fixed;top:0;height:100dvh;width:1px;visibility:hidden'; D.body.appendChild(t); const dv = Math.round(t.getBoundingClientRect().height); t.remove(); const tb = D.getElementById('top-bar'), tr = tb && tb.getBoundingClientRect(); return `顶栏${tr ? Math.round(tr.top) : '无'} dvh${dv} 页高${W.innerHeight} 写的${H.style.getPropertyValue('--jhfix-vh') || '无'} | 页面偏移 横${Math.round(W.scrollX)} 竖${Math.round(W.scrollY)} 宽${D.documentElement.scrollWidth}/${W.innerWidth}` + (vv ? ` 缩放${vv.scale.toFixed(2)} 视口偏${Math.round(vv.offsetLeft)},${Math.round(vv.offsetTop)} 看得见${Math.round(vv.height)}` : ''); })(),
 ];
 (() => {
 const c = D.getElementById('chat'); if (!c) return;
@@ -2107,6 +2107,12 @@ return !!a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !/^(checkbo
 };
 let baseW = 0, baseH = 0, focusAt = 0, vhT = 0;
 const DVH_OK = !!(W.CSS && W.CSS.supports && W.CSS.supports('height', '100dvh'));
+let dvhEl = null;
+const dvhPx = () => {
+if (!DVH_OK) return 0;
+if (!dvhEl || !dvhEl.isConnected) { dvhEl = D.createElement('div'); dvhEl.style.cssText = 'position:fixed;left:-9px;top:0;width:1px;height:100dvh;visibility:hidden;pointer-events:none'; D.body.appendChild(dvhEl); cleanups.push(() => dvhEl && dvhEl.remove()); }
+return dvhEl.getBoundingClientRect().height;
+};
 const kbUp = () => {
 if (!isTyping()) return false;
 if (!vv || Date.now() - focusAt < 1000) return true;
@@ -2138,7 +2144,7 @@ const used = H.classList.contains('jhfix-tablet') || H.classList.contains('jhfix
 const cur = parseFloat(H.style.getPropertyValue('--jhfix-vh')) || 0;
 const kb = !!vv && Math.max(baseH, W.innerHeight) - h > 120;
 H.classList.toggle('jhfix-kb', kb);
-if (!used || (!kb && DVH_OK)) { if (cur) H.style.removeProperty('--jhfix-vh'); }
+if (!used || (!kb && DVH_OK && Math.abs(dvhPx() - h) < 2)) { if (cur) H.style.removeProperty('--jhfix-vh'); }
 else if (Math.abs(h - cur) >= 2) {
 const write = () => H.style.setProperty('--jhfix-vh', Math.round(h) + 'px');
 if (cur && Math.abs(h - cur) < 80 && kbUp()) vhT = W.setTimeout(write, 250); else write();
