@@ -9,6 +9,7 @@ const nav = W.navigator;
 const ua = nav.userAgent || '';
 const iPadOS = /Macintosh/.test(ua) && nav.maxTouchPoints > 1;
 const touch = iPadOS || /iPhone|iPad|iPod|Android/i.test(ua) || W.matchMedia('(hover: none) and (pointer: coarse)').matches;
+const BOOT_S = (() => { try { return (W.performance.now() / 1000).toFixed(1); } catch (e) { return '?'; } })();
 const ALIVE = {}; W.__jhAlive = ALIVE;
 const dupT = W.setTimeout(() => { if (W.__jhAlive && W.__jhAlive !== ALIVE) { try { W.toastr.warning('美化助手同时开着两份，会重复干活、变卡。请到 酒馆助手 → 脚本库，只留“美化助手（自动更新）”，把旧的那份删掉。', '美化助手', { timeOut: 20000 }); } catch (e) { /* 没有提示框就算了 */ } } }, 5000);
 const STYLE_ID = 'jhfix-tablet-style';
@@ -154,6 +155,11 @@ height: calc(var(--jhfix-vh, 100dvh) - var(--topBarBlockSize) - 1px) !important;
 max-height: calc(var(--jhfix-vh, 100dvh) - var(--topBarBlockSize) - 1px) !important;
 }
 html.jhfix-tablet #form_sheld { padding-bottom: env(safe-area-inset-bottom, 0px); }
+@media screen and (max-width: 1000px) {
+html.jhfix-touch:not(.jhfix-tablet):not(.jhfix-zen-hide) body:not(.waifuMode) #sheld {
+height: calc(var(--jhfix-vh, 100dvh) - var(--topBarBlockSize)) !important; max-height: none !important;
+}
+}
 html.jhfix-touch:not(.jhfix-kb) #form_sheld { padding-bottom: env(safe-area-inset-bottom, 0px); }
 html.jhfix-tablet #sheld {
 width: var(--sheldWidth) !important; min-width: 100px !important; max-width: none !important;
@@ -2022,7 +2028,7 @@ const c = rgbOf(cs.backgroundColor); return c && (c[3] === undefined || c[3] > .
 ...[...plugFixed].slice(0, 4).map(e => { const b = e.getBoundingClientRect(); return `插件窗口已挪 ${(e.id ? '#' + e.id : '') + '.' + String(e.className || e.tagName).trim().split(/\s+/).slice(0, 2).join('.')} ${Math.round(b.top)}/${Math.round(b.height)} 限高${e.style.maxHeight || '无'} 顶${e.style.top || '无'}`; }),
 (() => { const sh = D.getElementById('sheld'), b = sh && sh.getBoundingClientRect(); if (!b || b.left < 30) return '背景落点 两侧没有空'; const e = D.elementFromPoint(Math.round(b.left / 2), Math.round(W.innerHeight / 2)); return `背景落点 ${e ? (e.id ? '#' + e.id : e.tagName) + '.' + String(e.className || '').trim().split(/\s+/).slice(0, 2).join('.') : '无'}`; })(),
 ...[...D.querySelectorAll('.drawer-content.openDrawer')].map(e => { const b = e.getBoundingClientRect(); return `开着 ${e.id || e.className.split(' ')[0]} ${Math.round(b.left)},${Math.round(b.top)} ${Math.round(b.width)}×${Math.round(b.height)} 滚${e.scrollHeight}/${e.clientHeight} 横${e.scrollLeft}/${e.scrollWidth - e.clientWidth}`; }),
-(() => { const vv = W.visualViewport; const t = D.createElement('div'); t.style.cssText = 'position:fixed;top:0;height:100dvh;width:1px;visibility:hidden'; D.body.appendChild(t); const dv = Math.round(t.getBoundingClientRect().height); t.remove(); const tb = D.getElementById('top-bar'), tr = tb && tb.getBoundingClientRect(); return `顶栏${tr ? Math.round(tr.top) : '无'} dvh${dv} 页高${W.innerHeight} 写的${H.style.getPropertyValue('--jhfix-vh') || '无'} | 页面偏移 横${Math.round(W.scrollX)} 竖${Math.round(W.scrollY)} 宽${D.documentElement.scrollWidth}/${W.innerWidth}` + (vv ? ` 缩放${vv.scale.toFixed(2)} 视口偏${Math.round(vv.offsetLeft)},${Math.round(vv.offsetTop)} 看得见${Math.round(vv.height)}` : ''); })(),
+(() => { const vv = W.visualViewport; const t = D.createElement('div'); t.style.cssText = 'position:fixed;top:0;height:100dvh;width:1px;visibility:hidden'; D.body.appendChild(t); const dv = Math.round(t.getBoundingClientRect().height); t.remove(); const tb = D.getElementById('top-bar'), tr = tb && tb.getBoundingClientRect(); return `打开后${BOOT_S}秒起来 | 顶栏${tr ? Math.round(tr.top) : '无'} dvh${dv} 页高${W.innerHeight} 写的${H.style.getPropertyValue('--jhfix-vh') || '无'} | 页面偏移 横${Math.round(W.scrollX)} 竖${Math.round(W.scrollY)} 宽${D.documentElement.scrollWidth}/${W.innerWidth}` + (vv ? ` 缩放${vv.scale.toFixed(2)} 视口偏${Math.round(vv.offsetLeft)},${Math.round(vv.offsetTop)} 看得见${Math.round(vv.height)}` : ''); })(),
 ];
 (() => {
 const c = D.getElementById('chat'); if (!c) return;
